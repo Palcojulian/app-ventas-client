@@ -1,5 +1,5 @@
 import { Api } from '../config/axios';
-import type { LoginPayload, LoginResponse } from '../types/auth.types';
+import type { AuthSession, LoginPayload, LoginResponse, MeResponse, User } from '../types/auth.types';
 
 interface LogoutResponse {
     success: boolean;
@@ -7,9 +7,13 @@ interface LogoutResponse {
 }
 
 export const authService = {
-    login: async (payload: LoginPayload): Promise<LoginResponse> => {
+    login: async (payload: LoginPayload): Promise<AuthSession> => {
         const { data } = await Api.post<LoginResponse>('/api/auth/login', payload);
-        return data;
+        return data.data;
+    },
+    me: async (): Promise<User> => {
+        const { data } = await Api.get<MeResponse>('/api/auth/me');
+        return data.data;
     },
     logout: async (): Promise<LogoutResponse> => {
         const { data } = await Api.post<LogoutResponse>('/api/auth/logout');

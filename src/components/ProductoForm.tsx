@@ -116,7 +116,12 @@ const ProductoForm = ({ producto, onCancel }: ProductoFormProps) => {
 
     const categoriaOptions = [
         { value: 0, label: 'Selecciona una categoría' },
-        ...(categorias?.map((c) => ({ value: c.id, label: c.nombre })) ?? []),
+        ...(categorias
+            ?.filter((c) => c.estado === 'activo' || c.id === producto?.id_categoria)
+            .map((c) => ({
+                value: c.id,
+                label: c.estado === 'activo' ? c.nombre : `${c.nombre} (inactiva)`,
+            })) ?? []),
     ];
 
     return (

@@ -1,5 +1,5 @@
 import { Api } from '../config/axios';
-import type { Venta, VentaPayload, VentaResponse } from '../types/venta.types';
+import type { Venta, VentaPayload, VentaResponse, VentaUpdatePayload } from '../types/venta.types';
 
 export const ventaService = {
     getAll: async (): Promise<Venta[]> => {
@@ -8,6 +8,10 @@ export const ventaService = {
     },
     create: async (payload: VentaPayload): Promise<VentaResponse> => {
         const { data } = await Api.post<VentaResponse>('/api/v1/ventas', payload);
+        return data;
+    },
+    update: async (id: number, payload: VentaUpdatePayload): Promise<VentaResponse> => {
+        const { data } = await Api.put<VentaResponse>(`/api/v1/ventas/${id}`, payload);
         return data;
     },
 };

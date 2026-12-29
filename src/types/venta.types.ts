@@ -77,6 +77,12 @@ export interface DetalleVentaPayload {
     precio_unitario: number;
 }
 
+export type EstadoVenta = 'pendiente' | 'completado' | 'cancelado';
+
+export interface VentaUpdatePayload {
+    estado: EstadoVenta;
+}
+
 export const METODOS_PAGO = [
     { value: 'efectivo', label: 'Efectivo' },
     { value: 'tarjeta', label: 'Tarjeta' },

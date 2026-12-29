@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { authService } from '../services/auth.service';
 import { saveData, destroyData, destroyAllData } from '../utils/storage';
@@ -9,12 +9,14 @@ const TOKEN_KEY = 'token-user';
 
 export const useAuth = () => {
     const navigate = useNavigate();
+    const queryClient = useQueryClient();
 
     const loginMutation = useMutation({
         mutationFn: (payload: LoginPayload) => authService.login(payload),
-        onSuccess: (response) => {
-            saveData(AUTH_KEY, response.user);
-            saveData(TOKEN_KEY, response.token);
+        onSuccess: (session) => {
+            queryClient.clear();
+            saveData(AUTH_KEY, session.user);
+            saveData(TOKEN_KEY, session.token);
             navigate('/inicio', { replace: true });
         },
     });
@@ -26,6 +28,7 @@ export const useAuth = () => {
             destroyData(TOKEN_KEY);
             destroyAllData();
             navigate('/login', { replace: true });
+            queryClient.clear();
         },
     });
 

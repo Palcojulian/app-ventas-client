@@ -1,5 +1,6 @@
-import { ChartColumnStacked, ChartPie, Package, Users, ShoppingCart, DollarSign, X, Boxes } from 'lucide-react';
+import { ChartColumnStacked, ChartPie, Package, Users, ShoppingCart, DollarSign, X, Boxes, UserCog } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
+import { useUsuarioActual } from '../hooks/useUsuarioActual';
 
 interface SidebarProps {
     isOpen: boolean;
@@ -7,6 +8,7 @@ interface SidebarProps {
 }
 
 const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
+    const { esAdmin } = useUsuarioActual();
     const baseClass =
         'group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors hover:cursor-pointer';
     const activeClass =
@@ -20,6 +22,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
         { to: '/productos', icon: Package, label: 'Productos' },
         { to: '/compras', icon: ShoppingCart, label: 'Compras' },
         { to: '/ventas', icon: DollarSign, label: 'Ventas' },
+        ...(esAdmin ? [{ to: '/usuarios', icon: UserCog, label: 'Usuarios' }] : []),
     ];
 
     return (

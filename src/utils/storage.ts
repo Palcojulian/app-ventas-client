@@ -3,7 +3,7 @@
 */
 export const getData = <T = unknown>(key: string): T | null => {
     const value = localStorage.getItem(key);
-    if (!value) return null;
+    if (!value || value === 'undefined') return null;
 
     try {
         return JSON.parse(value) as T;

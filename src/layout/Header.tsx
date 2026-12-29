@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
     CircleUser,
     LogOut,
@@ -9,8 +9,7 @@ import {
     Boxes,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
-import { getData } from '../utils/storage';
-import type { User } from '../types/auth.types';
+import { useUsuarioActual } from '../hooks/useUsuarioActual';
 
 interface HeaderProps {
     onToggleSidebar: () => void;
@@ -23,6 +22,8 @@ const ROUTE_TITLES: Record<string, string> = {
     '/productos': 'Productos',
     '/compras': 'Compras',
     '/ventas': 'Ventas',
+    '/perfil': 'Mi perfil',
+    '/usuarios': 'Usuarios',
 };
 
 const getTitleForPath = (path: string) => {
@@ -31,8 +32,9 @@ const getTitleForPath = (path: string) => {
 
 const Header = ({ onToggleSidebar }: HeaderProps) => {
     const { logout, isLoggingOut } = useAuth();
-    const user = getData<User>('auth-user');
+    const { user } = useUsuarioActual();
     const location = useLocation();
+    const navigate = useNavigate();
     const title = getTitleForPath(location.pathname);
 
     const [menuOpen, setMenuOpen] = useState(false);
@@ -127,6 +129,7 @@ const Header = ({ onToggleSidebar }: HeaderProps) => {
                                 type="button"
                                 onClick={() => {
                                     setMenuOpen(false);
+                                    navigate('/perfil');
                                 }}
                                 className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 hover:cursor-pointer transition-colors"
                                 role="menuitem"

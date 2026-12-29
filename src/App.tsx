@@ -9,8 +9,11 @@ import Proveedores from './pages/Proveedores';
 import Productos from './pages/Productos';
 import Compras from './pages/Compras';
 import Ventas from './pages/Ventas';
+import Perfil from './pages/Perfil';
+import Usuarios from './pages/Usuarios';
 import { QueryProvider } from './providers/QueryProvider';
 import { ProtectedRoute } from './components/ProtectedRoute';
+import { AdminRoute } from './components/AdminRoute';
 import { GuestRoute } from './components/GuestRoute';
 import { ToastProvider } from './components/ui/Toast';
 
@@ -83,6 +86,24 @@ function App() {
                             element={
                                 <ProtectedPage>
                                     <Ventas />
+                                </ProtectedPage>
+                            }
+                        />
+                        <Route
+                            path="/perfil"
+                            element={
+                                <ProtectedPage>
+                                    <Perfil />
+                                </ProtectedPage>
+                            }
+                        />
+                        <Route
+                            path="/usuarios"
+                            element={
+                                <ProtectedPage>
+                                    <AdminRoute>
+                                        <Usuarios />
+                                    </AdminRoute>
                                 </ProtectedPage>
                             }
                         />

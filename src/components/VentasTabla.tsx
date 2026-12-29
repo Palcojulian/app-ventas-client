@@ -1,31 +1,82 @@
-import { useVentas } from '../hooks/useVenta';
+import { useState } from 'react';
+import { isAxiosError } from 'axios';
+import { useUpdateVenta, useVentas } from '../hooks/useVenta';
+import type { EstadoVenta, Venta } from '../types/venta.types';
+import VentaAcciones from './VentaAcciones';
 import Badge from './ui/Badge';
 import { estadoToVariant } from './ui/badge-helpers';
 import EmptyState from './ui/EmptyState';
+import { ConfirmModal } from './ui/Modal';
+import { useToast } from './ui/useToast';
+
+interface CambioEstado {
+    venta: Venta;
+    estado: EstadoVenta;
+}
+
+const descripcionCambio = ({ venta, estado }: CambioEstado) => {
+    if (estado === 'completado') {
+        return `Se descontará del stock lo vendido en ${venta.numero_factura}.`;
+    }
+
+    return venta.estado === 'completado'
+        ? `${venta.numero_factura} quedará cancelada y sus productos volverán al stock.`
+        : `${venta.numero_factura} quedará cancelada. El stock no cambia.`;
+};
 
 const VentasTabla = () => {
     const { data: ventas, isLoading } = useVentas();
+    const { update, isLoading: actualizando } = useUpdateVenta();
+    const toast = useToast();
+    const [cambio, setCambio] = useState<CambioEstado | null>(null);
+
+    const completar = cambio?.estado === 'completado';
+
+    const handleCambiarEstado = (venta: Venta, estado: EstadoVenta) => setCambio({ venta, estado });
+
+    const handleConfirmar = () => {
+        if (!cambio) return;
+
+        const { venta, estado } = cambio;
+
+        update(
+            { id: venta.id, payload: { estado } },
+            {
+                onSuccess: () =>
+                    toast.success(
+                        `Venta ${venta.numero_factura} ${estado === 'completado' ? 'completada' : 'anulada'}`,
+                    ),
+                onError: (error) =>
+                    toast.error(
+                        (isAxiosError<{ message?: string }>(error) && error.response?.data?.message) ||
+                            'No se pudo actualizar la venta. Intenta de nuevo.',
+                    ),
+                onSettled: () => setCambio(null),
+            },
+        );
+    };
 
     return (
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 w-full overflow-hidden">
             <div className="hidden sm:block overflow-x-auto scrollbar-thin">
-                <table className="w-full min-w-[700px]">
+                <table className="w-full min-w-[620px]">
                     <thead className="bg-gray-50">
                         <tr>
-                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">ID</th>
+                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase hidden xl:table-cell">ID</th>
                             <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">N° Factura</th>
                             <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Cliente</th>
-                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase hidden lg:table-cell">Vendedor</th>
+                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase hidden xl:table-cell">Vendedor</th>
                             <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Total</th>
                             <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Estado</th>
-                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase hidden md:table-cell">Fecha</th>
+                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase hidden xl:table-cell">Fecha</th>
+                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Acciones</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
                         {isLoading
                             ? Array.from({ length: 4 }).map((_, i) => (
                                   <tr key={`skel-${i}`}>
-                                      {Array.from({ length: 7 }).map((__, j) => (
+                                      {Array.from({ length: 8 }).map((__, j) => (
                                           <td key={j} className="px-4 py-3">
                                               <div className="h-4 bg-gray-200 rounded animate-pulse w-3/4" />
                                           </td>
@@ -35,14 +86,14 @@ const VentasTabla = () => {
                             : ventas && ventas.length > 0
                               ? ventas.map((venta) => (
                                     <tr key={venta.id} className="hover:bg-gray-50 transition-colors">
-                                        <td className="px-4 py-3 text-sm text-gray-500">{venta.id}</td>
-                                        <td className="px-4 py-3 text-sm font-mono font-medium text-gray-900">
+                                        <td className="px-4 py-3 text-sm text-gray-500 hidden xl:table-cell">{venta.id}</td>
+                                        <td className="px-4 py-3 text-sm font-mono font-medium text-gray-900 whitespace-nowrap">
                                             {venta.numero_factura}
                                         </td>
                                         <td className="px-4 py-3 text-sm text-gray-700 truncate max-w-[200px]">
                                             {venta.cliente}
                                         </td>
-                                        <td className="px-4 py-3 text-sm text-gray-600 hidden lg:table-cell">
+                                        <td className="px-4 py-3 text-sm text-gray-600 hidden xl:table-cell">
                                             {venta.usuario_sistema}
                                         </td>
                                         <td className="px-4 py-3 text-sm font-semibold text-gray-900">
@@ -53,14 +104,17 @@ const VentasTabla = () => {
                                                 {venta.estado}
                                             </Badge>
                                         </td>
-                                        <td className="px-4 py-3 text-sm text-gray-500 hidden md:table-cell">
+                                        <td className="px-4 py-3 text-sm text-gray-500 hidden xl:table-cell">
                                             {new Date(venta.created_at).toLocaleDateString()}
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            <VentaAcciones venta={venta} onCambiarEstado={handleCambiarEstado} />
                                         </td>
                                     </tr>
                                 ))
                               : (
                                     <tr>
-                                        <td colSpan={7} className="px-4 py-10">
+                                        <td colSpan={8} className="px-4 py-10">
                                             <EmptyState
                                                 title="Sin ventas registradas"
                                                 description="Cuando registres una venta aparecerá aquí."
@@ -107,6 +161,9 @@ const VentasTabla = () => {
                                             ${Number(venta.total).toFixed(2)}
                                         </span>
                                     </div>
+                                    <div className="mt-3">
+                                        <VentaAcciones venta={venta} onCambiarEstado={handleCambiarEstado} />
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -118,6 +175,18 @@ const VentasTabla = () => {
                     />
                 )}
             </div>
+
+            <ConfirmModal
+                open={cambio !== null}
+                onClose={() => setCambio(null)}
+                onConfirm={handleConfirmar}
+                title={completar ? 'Completar venta' : 'Anular venta'}
+                description={cambio ? descripcionCambio(cambio) : undefined}
+                confirmText={completar ? 'Completar venta' : 'Anular venta'}
+                cancelText="Volver"
+                variant={completar ? 'primary' : 'danger'}
+                loading={actualizando}
+            />
         </div>
     );
 };

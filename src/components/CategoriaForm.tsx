@@ -67,8 +67,9 @@ const CategoriaForm = ({ categoria, onCancel }: CategoriaFormProps) => {
         setEstado('activo');
     };
 
-    const serverError = (createError as { response?: { data?: { message?: string } } })
-        ?.response?.data?.message;
+    const respuesta = (createError as { response?: { data?: { message?: string; errores?: string } } })
+        ?.response?.data;
+    const serverError = respuesta?.errores ?? respuesta?.message;
 
     return (
         <>
@@ -116,7 +117,7 @@ const CategoriaForm = ({ categoria, onCancel }: CategoriaFormProps) => {
                         onChange={(e) => setPrefijo(e.target.value.toUpperCase())}
                         placeholder="Ej. BEB"
                         maxLength={10}
-                        helper="Máx. 10 caracteres. Se usa para generar códigos."
+                        helper="Máx. 10 caracteres y sin repetir. Se usa para generar códigos."
                         required
                         disabled={isEditMode}
                         leftIcon={<Hash size={16} />}
