@@ -11,28 +11,27 @@ export const CategoriaForm = ({ categoria, onCancel }: Props) => {
 
     const [nombre, setNombre] = useState(categoria?.nombre ?? '');
     const [prefijo, setPrefijo] = useState(categoria?.prefijo ?? '');
-    const [showSuccess, setShowSuccess] = useState(false);
+    const [confirmOpen, setConfirmOpen] = useState(false);
+    const toast = useToast();
 
-    const { mutate: create, isPending: isCreating, isError: createError } =
-        useCreateCategoria(() => resetAndShowSuccess());
-    const { mutate: update, isPending: isUpdating, isError: updateError } =
-        useUpdateCategoria(() => resetAndShowSuccess());
+    const { create, isLoading: isCreating, error: createError } =
+        useCreateCategoria(() => handleSuccess());
+    const { update, isLoading: isUpdating } =
+        useUpdateCategoria(() => handleSuccess());
 
     const handleSubmit = (e: FormEvent) => {
         e.preventDefault();
         const payload: CategoriaPayload = { nombre, prefijo, estado: 'activo' };
 
         if (isEditMode && categoria) {
-            if (!window.confirm('¿Está seguro de editar esta categoría?')) return;
-            update({ id: categoria.id, payload });
+            setConfirmOpen(true);      // <ConfirmModal> llama a update() al confirmar
         } else {
             create(payload);
         }
     };
 
-    const resetAndShowSuccess = () => {
-        setShowSuccess(true);
-        setTimeout(() => setShowSuccess(false), 3000);
+    const handleSuccess = () => {
+        toast.success('Categoría guardada');
         setNombre('');
         setPrefijo('');
         onCancel?.();
@@ -78,17 +77,14 @@ interface Props {
 
 **Por qué:** cuando cambia `editingCategoria`, el `key` cambia, React desmonta y vuelve a montar el form. Esto resetea automáticamente todos los `useState` internos. Sin esto, el form retendría los valores del registro anterior.
 
-### 4. Banner de éxito con `setTimeout`
+### 4. Aviso de éxito con `useToast()`
 
 ```ts
-const [showSuccess, setShowSuccess] = useState(false);
+const toast = useToast();
 
-// tras onSuccess:
-setShowSuccess(true);
-setTimeout(() => setShowSuccess(false), 3000);
+// en onSuccess:
+toast.success('Categoría creada exitosamente');
 ```
-
-**Patrón repetido** en los 5 formularios. Es candidato natural para un hook `useFormSuccess()` o para una librería de toasts.
 
 ### 5. Banner de error con cast inline
 
@@ -99,13 +95,9 @@ setTimeout(() => setShowSuccess(false), 3000);
 
 Ver [`conventions/error-handling.md`](./error-handling.md) para el helper propuesto.
 
-### 6. Confirmación de edición con `window.confirm`
+### 6. Confirmación de edición con `ConfirmModal`
 
-```ts
-if (!window.confirm('¿Está seguro de editar esta categoría?')) return;
-```
-
-**Anti-patrón conocido:** modal nativo del navegador, bloqueante, no estilizable. Aplicado en `CategoriaForm`, `ProductoForm` y `ProveedorForm`. Mejora: modal estilizado o doble-click dentro de un intervalo. **NO** se pide confirmación en `create` (decisión consciente: crear es reversible, editar sobreescribe).
+`CategoriaForm`, `ProductoForm` y `ProveedorForm` piden confirmación con `<ConfirmModal>` (`src/components/ui/Modal.tsx`) antes de guardar una edición. **No** se pide en `create` (decisión consciente: crear es reversible, editar sobreescribe). `UsuarioForm` tampoco la pide.
 
 ### 7. Inputs deshabilitados en edición
 
@@ -114,8 +106,9 @@ Algunos campos son inmutables en modo edición. Esto está **hardcodeado** en ca
 | Form | Campo deshabilitado en edición | Razón probable |
 |---|---|---|
 | `CategoriaForm` | `nombre` | El nombre identifica la categoría. |
-| `CategoriaForm` | `prefijo` | El prefijo es una clave de negocio. |
+| `CategoriaForm` | `prefijo` | Es único y forma parte del código de los productos. |
 | `ProductoForm` | `id_categoria` | Mover un producto de categoría es una decisión de otro proceso. |
+| `UsuarioForm` | Rol `admin`, solo al editarse a uno mismo | Evita que el sistema se quede sin administrador. Muestra el motivo. |
 
 ⚠ **Esto sorprende al usuario.** El cursor cambia pero no hay un mensaje que explique por qué. Mejora: añadir un tooltip o un `<span class="text-xs text-gray-500">Inmutable</span>` debajo del campo.
 
@@ -176,7 +169,7 @@ const addDetalle = (producto: Producto, cantidad: number, precio: number) => {
 
 Algunos forms hacen queries auxiliares para popular selects:
 
-- `ProductoForm` → `useCategorias()` para el select de categoría.
+- `ProductoForm` → `useCategorias()` para el select de categoría. Oculta las inactivas, salvo la que ya tiene el producto que se edita, que se muestra como "(inactiva)".
 - `VentaForm` → `useProductos()` para el `SearchableSelect`.
 - `CompraForm` → idem.
 
@@ -186,18 +179,14 @@ Estas queries **comparten cache** con las queries equivalentes de las tablas (mi
 
 - ❌ Validación con Zod / Yup.
 - ❌ Form library (react-hook-form).
-- ❌ Toasts globales.
 - ❌ Confirmación de creación.
-- ❌ Modal estilizado de confirmación de edición.
 - ❌ `aria-invalid` / `aria-describedby` en errores.
 - ❌ Persistencia de borrador al recargar la página.
 
 ## Mejoras recomendadas (resumen)
 
 1. **Extraer `<EntityFormShell>`** con el `<form>`, los banners y los botones. Reduciría ~60% del código de cada form.
-2. **Extraer `useFormSuccess()`** hook que devuelva `[showSuccess, flashSuccess]`.
-3. **Tipar `useMutation` con `AxiosError<{message?: string}>`** y crear `getApiErrorMessage(err)`.
-4. **Sustituir `window.confirm`** por un modal estilizado o `<dialog>`.
-5. **Documentar los campos inmutables** con un mensaje visible.
-6. **Validación HTML5 completa**: añadir `min`, `max`, `pattern`, `minLength` a todos los inputs numéricos y de texto.
-7. **Considerar `react-hook-form + Zod`** si la complejidad crece (más de 5 forms con validación rica).
+2. **Tipar `useMutation` con `AxiosError<{message?: string}>`** y crear `getApiErrorMessage(err)`.
+3. **Documentar los campos inmutables** con un mensaje visible.
+4. **Validación HTML5 completa**: añadir `min`, `max`, `pattern`, `minLength` a todos los inputs numéricos y de texto.
+5. **Considerar `react-hook-form + Zod`** si la complejidad crece (más de 5 forms con validación rica).

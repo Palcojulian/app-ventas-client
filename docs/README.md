@@ -43,12 +43,12 @@ Esta carpeta describe la **arquitectura**, las **convenciones de implementación
 
 ## Resumen del proyecto en una página
 
-- **Dominio:** CRUD de `Categorías`, `Proveedores`, `Productos`, `Compras`, `Ventas` + autenticación JWT.
+- **Dominio:** CRUD de `Categorías`, `Proveedores`, `Productos`, `Compras`, `Ventas` + autenticación con token de Sanctum, gestión de `Usuarios` y roles (solo administradores) y vinculación con Telegram.
 - **Organización:** por **tipo de archivo** (`components/`, `hooks/`, `services/`, `pages/`, `types/`, `layout/`, `utils/`, `providers/`, `config/`). Las carpetas `features/`, `lib/`, `stores/` y `routes/` están reservadas y actualmente vacías.
 - **Estado del servidor:** TanStack Query v5 con claves string (`['<entity>']`).
 - **Estado local:** `useState` puro (sin `react-hook-form` ni Zustand).
-- **Auth:** bearer token en `localStorage` (`token-user`, `auth-user`), `ProtectedRoute`/`GuestRoute` síncronos.
-- **HTTP:** un único `axios.create()` en `config/axios.ts` con interceptor que re-lee el token por request.
+- **Auth:** bearer token en `localStorage` (`token-user`, `auth-user`), `ProtectedRoute`/`GuestRoute` síncronos y `AdminRoute` según el rol.
+- **HTTP:** un único `axios.create()` en `config/axios.ts` con interceptores que re-leen el token por request y devuelven al login ante un 401.
 - **Estilos:** Tailwind v4 vía `@tailwindcss/vite` (sin PostCSS), clases utilitarias en componentes.
 - **Rutas:** declaradas inline en `App.tsx` (sin `routes.ts`).
 - **Build:** Vite + TypeScript con project references (`tsconfig.app.json` + `tsconfig.node.json`).

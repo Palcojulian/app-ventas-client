@@ -108,12 +108,14 @@ No hay `theme.extend.colors` en un `tailwind.config.js` (no existe). Los colores
 />
 ```
 
-### Banner de éxito / error
+### Avisos de éxito y error
+
+El éxito se muestra con `toast.success(…)` (`useToast()`). El error, con un banner en el formulario:
 
 ```tsx
-{showSuccess && (
-    <div className="bg-green-100 text-green-700 p-2 rounded">
-        Categoría guardada correctamente.
+{serverError && (
+    <div role="alert" className="mb-4 p-3 bg-red-50 text-red-700 rounded-lg border border-red-200 text-sm">
+        {serverError}
     </div>
 )}
 ```

@@ -27,28 +27,26 @@ Convención: la triada `<Entity>`, `<Entity>Payload`, `<Entity>Response`. Ver [`
 ## 2. Crear el service (`src/services/cliente.service.ts`)
 
 ```ts
-import Api from '../config/axios';
+import { Api } from '../config/axios';
 import type { Cliente, ClientePayload, ClienteResponse } from '../types/cliente.types';
-
-const unwrap = <T>(response: { data: { data: T } }): T => response.data.data;
 
 export const clienteService = {
     getAll: async (): Promise<Cliente[]> => {
-        const res = await Api.get<{ data: Cliente[] }>('/api/clientes');
-        return unwrap(res);
+        const { data } = await Api.get<Cliente[]>('/api/v1/clientes');
+        return data;
     },
     create: async (payload: ClientePayload): Promise<ClienteResponse> => {
-        const res = await Api.post<{ data: ClienteResponse }>('/api/clientes', payload);
-        return unwrap(res);
+        const { data } = await Api.post<ClienteResponse>('/api/v1/clientes', payload);
+        return data;
     },
     update: async (id: number, payload: ClientePayload): Promise<ClienteResponse> => {
-        const res = await Api.put<{ data: ClienteResponse }>(`/api/clientes/${id}`, payload);
-        return unwrap(res);
+        const { data } = await Api.put<ClienteResponse>(`/api/v1/clientes/${id}`, payload);
+        return data;
     },
 };
 ```
 
-El helper `unwrap` quita la envoltura `{ success, data }` del backend. Ver [`architecture/api-client.md`](../../architecture/api-client.md).
+El backend devuelve los recursos sin envoltura. Ver [`architecture/api-client.md`](../architecture/api-client.md).
 
 ## 3. Crear el hook (`src/hooks/useCliente.ts`)
 
@@ -107,7 +105,9 @@ Convención: el hook recibe `onSuccessCallback` opcional para resetear el form. 
 import { useState, type FormEvent } from 'react';
 import { useCreateCliente, useUpdateCliente } from '../hooks/useCliente';
 import { getApiErrorMessage } from '../utils/apiError';
-import { ErrorBanner } from './ErrorBanner';
+import { ErrorBanner } from './ErrorBanner';  // (componente propuesto)
+import { ConfirmModal } from './ui/Modal';
+import { useToast } from './ui/useToast';
 import type { Cliente } from '../types/cliente.types';
 
 interface Props {
@@ -120,29 +120,35 @@ export const ClienteForm = ({ cliente, onCancel }: Props) => {
     const [nombre, setNombre] = useState(cliente?.nombre ?? '');
     const [email, setEmail]   = useState(cliente?.email ?? '');
     const [telefono, setTelefono] = useState(cliente?.telefono ?? '');
-    const [showSuccess, setShowSuccess] = useState(false);
+    const [confirmOpen, setConfirmOpen] = useState(false);
+    const toast = useToast();
 
-    const { mutate: create, isPending: isCreating, isError: createError } =
+    const { mutate: create, isPending: isCreating, error: createError } =
         useCreateCliente(onSuccess);
-    const { mutate: update, isPending: isUpdating, isError: updateError } =
+    const { mutate: update, isPending: isUpdating, error: updateError } =
         useUpdateCliente(onSuccess);
 
     function onSuccess() {
-        setShowSuccess(true);
-        setTimeout(() => setShowSuccess(false), 3000);
+        toast.success('Cliente guardado exitosamente');
         setNombre(''); setEmail(''); setTelefono('');
         onCancel?.();
     }
 
+    const payload = { nombre, email, telefono };
+
     const handleSubmit = (e: FormEvent) => {
         e.preventDefault();
-        const payload = { nombre, email, telefono };
-        if (isEditMode && cliente) {
-            if (!window.confirm('¿Está seguro de editar este cliente?')) return;
-            update({ id: cliente.id, payload });
+        if (isEditMode) {
+            setConfirmOpen(true);
         } else {
             create(payload);
         }
+    };
+
+    const handleConfirmUpdate = () => {
+        if (!cliente) return;
+        setConfirmOpen(false);
+        update({ id: cliente.id, payload });
     };
 
     const isPending = isCreating || isUpdating;
@@ -154,11 +160,6 @@ export const ClienteForm = ({ cliente, onCancel }: Props) => {
                 {isEditMode ? 'Editar cliente' : 'Nuevo cliente'}
             </h2>
 
-            {showSuccess && (
-                <div className="bg-green-100 text-green-700 p-2 rounded">
-                    Cliente guardado correctamente.
-                </div>
-            )}
             <ErrorBanner error={error} fallback="Error al guardar el cliente" />
 
             <div>
@@ -210,6 +211,14 @@ export const ClienteForm = ({ cliente, onCancel }: Props) => {
                     </button>
                 )}
             </div>
+
+            <ConfirmModal
+                open={confirmOpen}
+                onClose={() => setConfirmOpen(false)}
+                onConfirm={handleConfirmUpdate}
+                title="¿Editar cliente?"
+                description="Vas a modificar los datos de este cliente."
+            />
         </form>
     );
 };
@@ -326,9 +335,9 @@ import Clientes from './pages/Clientes';
 <Route
     path="/clientes"
     element={
-        <ProtectedRoute>
-            <MainLayout><Clientes/></MainLayout>
-        </ProtectedRoute>
+        <ProtectedPage>
+            <Clientes />
+        </ProtectedPage>
     }
 />
 ```
@@ -338,7 +347,7 @@ import Clientes from './pages/Clientes';
 ```tsx
 import { UserPlus } from 'lucide-react';
 
-// añadir al array de navItems:
+// añadir al array `links`:
 { to: '/clientes', label: 'Clientes', icon: UserPlus },
 ```
 
@@ -361,7 +370,7 @@ npm run dev
 - [ ] `src/types/cliente.types.ts` con `<Entity>`, `<Entity>Payload`, `<Entity>Response`.
 - [ ] `src/services/cliente.service.ts` con `getAll`, `create`, `update`.
 - [ ] `src/hooks/useCliente.ts` con `useClientes`, `useCreateCliente`, `useUpdateCliente`.
-- [ ] `src/components/ClienteForm.tsx` con `useState`, banner de éxito/error, `key={editing?.id ?? 'create'}` desde la página.
+- [ ] `src/components/ClienteForm.tsx` con `useState`, aviso de éxito, banner de error, `key={editing?.id ?? 'create'}` desde la página.
 - [ ] `src/components/ClientesTabla.tsx` con `isLoading` → "Cargando...", `onEdit` callback.
 - [ ] `src/pages/Clientes.tsx` con `editingCliente` state y `<Form>` + `<Tabla>` side-by-side.
 - [ ] Ruta añadida en `App.tsx` con `<ProtectedRoute><MainLayout>`.

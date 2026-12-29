@@ -30,6 +30,7 @@ app-ventas-client/
     │
     ├── components/                # piezas reutilizables y de dominio
     │   ├── ProtectedRoute.tsx     # guard para rutas autenticadas
+    │   ├── AdminRoute.tsx         # guard para páginas de administrador
     │   ├── GuestRoute.tsx         # guard para /login cuando ya hay sesión
     │   ├── SearchableSelect.tsx   # combobox genérico con modal (solo lo usa VentaForm)
     │   ├── CategoriaForm.tsx      # alta/baja de categorías
@@ -40,21 +41,30 @@ app-ventas-client/
     │   ├── ProveedoresTabla.tsx
     │   ├── CompraForm.tsx
     │   ├── ComprasTabla.tsx
+    │   ├── ImportarProductosModal.tsx
     │   ├── VentaForm.tsx
-    │   └── VentasTabla.tsx
+    │   ├── VentasTabla.tsx
+    │   ├── VentaAcciones.tsx      # completar / anular ventas
+    │   ├── UsuarioForm.tsx        # alta y edición de usuarios, con roles
+    │   ├── UsuariosTabla.tsx
+    │   ├── VincularTelegram.tsx   # tarjeta de vinculación en Perfil
+    │   └── ui/                    # Button, Card, Input, Select, Modal, Toast, Badge…
     │
     ├── config/
-    │   └── axios.ts               # singleton `Api` con interceptor de Authorization
+    │   └── axios.ts               # singleton `Api` con interceptores (token y 401)
     │
     ├── features/                  # VACÍA (reservada para futuro FSD)
     │
     ├── hooks/
     │   ├── useAuth.ts
     │   ├── useCategoria.ts        # 3 hooks: useCategorias, useCreateCategoria, useUpdateCategoria
-    │   ├── useProducto.ts         # 3 hooks
+    │   ├── useProducto.ts         # 4 hooks (incluye importar)
     │   ├── useProveedor.ts        # 3 hooks
     │   ├── useCompra.ts           # 2 hooks (sin update)
-    │   └── useVenta.ts            # 2 hooks (sin update)
+    │   ├── useVenta.ts            # 3 hooks (update solo cambia el estado)
+    │   ├── useUsuario.ts          # 3 hooks
+    │   ├── useUsuarioActual.ts    # usuario de la sesión y esAdmin
+    │   └── useBot.ts              # vinculación con Telegram
     │
     ├── layout/
     │   ├── MainLayout.tsx         # shell: header + sidebar + main + footer
@@ -65,13 +75,16 @@ app-ventas-client/
     ├── lib/                       # VACÍA
     │
     ├── pages/
-    │   ├── Home.tsx               # placeholder: <h1>HOME PAGE</h1>
+    │   ├── Home.tsx               # resumen con indicadores
     │   ├── Login.tsx
     │   ├── Categorias.tsx
     │   ├── Productos.tsx
     │   ├── Proveedores.tsx
     │   ├── Compras.tsx            # usa tabs: Registrar / Listar
-    │   └── Ventas.tsx             # usa tabs: Registrar / Listar
+    │   ├── Ventas.tsx             # usa tabs: Registrar / Listar
+    │   ├── Perfil.tsx             # datos del usuario y Telegram
+    │   ├── Usuarios.tsx           # solo administradores
+    │   └── NotFound.tsx
     │
     ├── providers/
     │   └── QueryProvider.tsx      # new QueryClient() (sin defaults)
@@ -84,7 +97,9 @@ app-ventas-client/
     │   ├── producto.service.ts
     │   ├── proveedor.service.ts
     │   ├── compra.service.ts
-    │   └── venta.service.ts
+    │   ├── venta.service.ts
+    │   ├── usuario.service.ts
+    │   └── bot.service.ts
     │
     ├── stores/                    # VACÍA
     │
@@ -94,6 +109,8 @@ app-ventas-client/
     │   ├── producto.types.ts      # incluye constante UNIDADES_MEDIDA (no usada)
     │   ├── proveedor.types.ts
     │   ├── compra.types.ts        # re-declara Proveedor + Producto (⚠ duplicación)
+    │   ├── usuario.types.ts       # incluye ROLES (etiquetas y descripciones)
+    │   ├── bot.types.ts
     │   └── venta.types.ts         # re-declara Producto + METODOS_PAGO, ESTADOS_VENTA
     │
     └── utils/

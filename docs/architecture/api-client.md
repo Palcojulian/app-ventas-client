@@ -5,31 +5,40 @@ Existe **una sola instancia de Axios** en toda la app: `Api`, definida en `src/c
 ## Definición
 
 ```ts
-// src/config/axios.ts
-import axios from 'axios';
-import { getData } from '../utils/storage';
-
-const Api = axios.create({
+// src/config/axios.ts (extracto)
+export const Api = axios.create({
     baseURL: import.meta.env.VITE_APP_API_URL,
-    headers: { 'Content-Type': 'application/json' },
+    headers: { Authorization: `Bearer ${getData('token-user')}` },
 });
 
 Api.interceptors.request.use((config) => {
-    const token = getData<string>('token-user');
+    config.baseURL = import.meta.env.VITE_APP_API_URL;
+    const token = getData('token-user');
     if (token) {
         config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
 });
 
-export default Api;
+Api.interceptors.response.use(
+    (response) => response,
+    (error) => {
+        const habiaSesion = !!getData('token-user');
+        if (axios.isAxiosError(error) && error.response?.status === 401 && habiaSesion) {
+            destroyData('auth-user');
+            destroyData('token-user');
+            window.location.replace('/login');
+        }
+        return Promise.reject(error);
+    },
+);
 ```
 
 ### Notas
 
 - **`baseURL` viene de `import.meta.env.VITE_APP_API_URL`**, que se resuelve a `http://127.0.0.1:8000` por defecto. Ver [`development/environment.md`](../development/environment.md).
 - El interceptor **re-lee el token en cada request** desde `localStorage`. Es lo correcto: el token puede aparecer (login) o desaparecer (logout) en cualquier momento.
-- **No hay interceptor de respuesta.** 401s no se manejan globalmente. Ver [`architecture/authentication.md`](./authentication.md).
+- **Interceptor de respuesta:** ante un 401 con sesión abierta, borra la sesión y vuelve a `/login`. Ver [`architecture/authentication.md`](./authentication.md).
 
 ## Services
 
@@ -38,16 +47,20 @@ Cada recurso tiene un archivo `src/services/<recurso>.service.ts` con **funcione
 ### `auth.service.ts`
 
 ```ts
-import Api from '../config/axios';
-import type { LoginPayload, LoginResponse } from '../types/auth.types';
+import { Api } from '../config/axios';
 
 export const authService = {
-    login: async (payload: LoginPayload): Promise<LoginResponse> => {
+    login: async (payload: LoginPayload): Promise<AuthSession> => {
         const { data } = await Api.post<LoginResponse>('/api/auth/login', payload);
-        return data;
+        return data.data;          // { user, token }
     },
-    logout: async (): Promise<void> => {
-        await Api.post('/api/auth/logout');
+    me: async (): Promise<User> => {
+        const { data } = await Api.get<MeResponse>('/api/auth/me');
+        return data.data;
+    },
+    logout: async (): Promise<LogoutResponse> => {
+        const { data } = await Api.post<LogoutResponse>('/api/auth/logout');
+        return data;
     },
 };
 ```
@@ -57,48 +70,46 @@ export const authService = {
 ```ts
 export const categoriaService = {
     getAll: async (): Promise<Categoria[]> => {
-        const { data } = await Api.get<{ data: Categoria[] }>('/api/categorias');
-        return data.data;          // ← doble `.data` por la envoltura del backend
+        const { data } = await Api.get<Categoria[]>('/api/v1/categorias');
+        return data;
     },
     create: async (payload: CategoriaPayload): Promise<CategoriaResponse> => {
-        const { data } = await Api.post<{ data: CategoriaResponse }>('/api/categorias', payload);
-        return data.data;
+        const { data } = await Api.post<CategoriaResponse>('/api/v1/categorias', payload);
+        return data;
     },
     update: async (id: number, payload: CategoriaPayload): Promise<CategoriaResponse> => {
-        const { data } = await Api.put<{ data: CategoriaResponse }>(`/api/categorias/${id}`, payload);
-        return data.data;
+        const { data } = await Api.put<CategoriaResponse>(`/api/v1/categorias/${id}`, payload);
+        return data;
     },
 };
 ```
 
 ### Otros services
 
-`producto.service.ts`, `proveedor.service.ts`, `compra.service.ts` y `venta.service.ts` siguen el mismo patrón. `compra` y `venta` solo tienen `getAll` y `create` (no hay update/delete).
+`producto.service.ts`, `proveedor.service.ts`, `compra.service.ts` y `venta.service.ts` siguen el mismo patrón. `compra` solo tiene `getAll` y `create`; `venta` añade `update`, que solo cambia el estado. `usuario.service.ts` tiene `getAll`, `create` y `update`. `bot.service.ts` lista, genera y elimina vínculos de Telegram.
 
 ## Endpoints consumidos
 
 | Recurso | GET | POST | PUT | DELETE |
 |---|---|---|---|---|
-| Auth | — | `/api/auth/login`, `/api/auth/logout` | — | — |
-| Categorías | `/api/categorias` | `/api/categorias` | `/api/categorias/:id` | — |
-| Proveedores | `/api/proveedores` | `/api/proveedores` | `/api/proveedores/:id` | — |
-| Productos | `/api/productos` | `/api/productos` | `/api/productos/:id` | — |
-| Compras | `/api/compras` | `/api/compras` | — | — |
-| Ventas | `/api/ventas` | `/api/ventas` | — | — |
+| Auth | `/api/auth/me` | `/api/auth/login`, `/api/auth/logout` | — | — |
+| Categorías | `/api/v1/categorias` | `/api/v1/categorias` | `/api/v1/categorias/:id` | — |
+| Proveedores | `/api/v1/proveedores` | `/api/v1/proveedores` | `/api/v1/proveedores/:id` | — |
+| Productos | `/api/v1/productos` | `/api/v1/productos` | `/api/v1/productos/:id` | — |
+| Compras | `/api/v1/compras` | `/api/v1/compras` | — | — |
+| Ventas | `/api/v1/ventas` | `/api/v1/ventas` | `/api/v1/ventas/:id` (estado) | — |
+| Usuarios (solo admin) | `/api/v1/usuarios` | `/api/v1/usuarios` | `/api/v1/usuarios/:id` | — |
+| Vínculos de Telegram | `/api/v1/bot/vinculos` | `/api/v1/bot/vinculos` (genera el código) | — | `/api/v1/bot/vinculos/:id` |
 
-⚠ **No hay endpoints de DELETE** en ningún recurso. Si se necesita borrado lógico, hay que añadir el verbo y la ruta.
+Productos tiene además `POST /api/v1/productos/importar`.
+
+⚠ **El cliente solo usa DELETE para desvincular Telegram.** El backend sí expone DELETE en otros recursos. En categorías responde 409 si tienen productos; en usuarios no existe.
 
 ## Forma de la respuesta del backend
 
-El backend (Laravel-style) envuelve cada respuesta en `{ success, data, message? }`. El service hace el doble unwrap:
-
-```ts
-const { data } = await Api.get<{ data: Categoria[] }>('/api/categorias');
-//        ^^^^^^^^^ envelope de axios               ^^^^^^^^^ envelope del backend
-return data.data;
-```
-
-**Decisión de diseño:** se mantiene el doble unwrap explícito. Alternativa: configurar un interceptor de respuesta que haga `return response.data.data` y simplificar los services. La forma actual es más explícita pero repetitiva.
+- **Recursos** (`/api/v1/categorias`, `/api/v1/usuarios`, etc.): el backend devuelve el objeto o la lista directamente. El service hace `return data`.
+- **Auth** (`/api/auth/login`, `/api/auth/me`): la respuesta viene envuelta en `{ success, data, message? }`. El service hace `return data.data`.
+- **Errores de validación (422):** `{ success: false, message, errores }`. `errores` es un texto con los motivos separados por ` | `; `message` es genérico, así que conviene mostrar `errores` primero, como hacen `CategoriaForm` y `UsuarioForm`.
 
 ## Tipado de errores
 
@@ -116,17 +127,17 @@ Mejora propuesta: tipar la mutación con `useMutation<CategoriaResponse, AxiosEr
 - ✅ Una sola instancia.
 - ✅ `baseURL` desde variable de entorno.
 - ✅ Interceptor de request para auth header.
+- ✅ Interceptor de respuesta para sesiones vencidas (401).
 - ✅ Services sin estado, funciones puras.
 - ✅ Tipos de retorno explícitos.
 
 ## Anti-patrones / mejoras
 
-- ❌ **No hay interceptor de respuesta** → 401s no se manejan globalmente.
 - ❌ **No hay cancelación de requests** con `AbortController` al desmontar componentes. Riesgo bajo en esta app (no hay fetches costosos), pero es una mejora si se añaden vistas con polling.
 - ❌ **No hay reintento** (`axios-retry` o `useQuery.retry`).
 - ❌ **No hay timeout global**. `axios.defaults.timeout` está sin definir.
 - ❌ **No hay logging de requests** en dev. Útil para debug.
-- ❌ **El prefijo `/api` está hardcodeado** en cada service. Si cambia, hay que tocar 6 archivos. Mejora: añadirlo al `baseURL` o a una constante.
+- ❌ **El prefijo `/api/v1` está hardcodeado** en cada service. Si cambia, hay que tocarlos todos. Mejora: añadirlo al `baseURL` o a una constante.
 
 ## Cómo añadir un endpoint nuevo
 

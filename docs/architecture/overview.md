@@ -50,7 +50,7 @@
 2. El componente llama useCreate<Entity>().mutate(payload)
 3. onSuccess del hook hace:
    a. invalidar queryClient.invalidateQueries(['<entity>'])
-   b. callback (mostrar banner verde, resetear form, etc.)
+   b. callback (mostrar toast, resetear form, etc.)
 4. La tabla se vuelve a renderizar con datos frescos
 ```
 
@@ -62,7 +62,7 @@
 | **Component** | `src/components/` | Renderizar UI, mantener estado local del formulario, llamar hooks, mostrar banners de éxito/error. | Conocer Axios ni las rutas HTTP. |
 | **Hook** | `src/hooks/` | Envolver TanStack Query (`useQuery` / `useMutation`), invalidar queries en `onSuccess`, side-effects de auth. | Renderizar UI ni manejar formularios. |
 | **Service** | `src/services/` | Funciones puras que llaman `Api` con un verbo HTTP. Una función por endpoint. | Usar React ni mantener estado. |
-| **Config** | `src/config/` | Singleton de Axios con `baseURL` e interceptor de request. | Contener lógica de negocio. |
+| **Config** | `src/config/` | Singleton de Axios con `baseURL` e interceptores de request (token) y de respuesta (401). | Contener lógica de negocio. |
 | **Provider** | `src/providers/` | Composition root de TanStack Query. | Contener estado de negocio. |
 | **Types** | `src/types/` | Definir formas del dominio (`<Entity>`, `<Entity>Payload`, `<Entity>Response`) y constantes de UI. | Contener lógica. |
 | **Utils** | `src/utils/` | Wrappers tipados de `localStorage`. | Depender de React. |
@@ -83,7 +83,7 @@
 - No usa **state store global** (Zustand/Redux). Auth vive en `localStorage` y se lee directamente.
 - No usa **form library** (react-hook-form, Formik). Formularios con `useState` puro.
 - No usa **validation library** (Zod, Yup). Solo `required` y `maxLength` nativos.
-- No usa **toast library**. Banners inline con `setTimeout(3000)`.
+- No usa **toast library** externa. Los avisos de éxito usan el `useToast()` propio (`src/components/ui/`) y los errores de formulario, un banner.
 - No usa **i18n**. Toda la UI está en español.
 
 ## Punto de entrada
@@ -92,9 +92,11 @@
 
 ```tsx
 <QueryProvider>
-  <BrowserRouter>
-    <Routes>…</Routes>
-  </BrowserRouter>
+  <ToastProvider>
+    <BrowserRouter>
+      <Routes>…</Routes>
+    </BrowserRouter>
+  </ToastProvider>
 </QueryProvider>
 ```
 

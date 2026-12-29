@@ -32,6 +32,8 @@ Las claves son **string literals** simples, sin factory:
 ['proveedores']
 ['compras']
 ['ventas']
+['usuarios']
+['usuario-actual']
 ```
 
 No hay claves jerárquicas (e.g. `['productos', id]`) porque la app no usa `useParams` para detalle.
@@ -46,9 +48,12 @@ Cada recurso expone un hook por verbo HTTP. La firma es **consistente** y predec
 | Productos | `useProductos()` | `useCreateProducto()` | `useUpdateProducto()` | — |
 | Proveedores | `useProveedores()` | `useCreateProveedor()` | `useUpdateProveedor()` | — |
 | Compras | `useCompras()` | `useCreateCompra()` | — | — |
-| Ventas | `useVentas()` | `useCreateVenta()` | — | — |
+| Ventas | `useVentas()` | `useCreateVenta()` | `useUpdateVenta()` | — |
+| Usuarios | `useUsuarios()` | `useCreateUsuario()` | `useUpdateUsuario()` | — |
 
-`Compras` y `Ventas` no tienen `update` (no se editan ventas/compras tras emitirse, según el dominio).
+`Compras` no tiene `update`. En `Ventas`, `useUpdateVenta` solo completa o anula: el contenido de la venta no se edita tras emitirse. `useUpdateUsuario` invalida también `['usuario-actual']`, por si el administrador se edita a sí mismo.
+
+Aparte, `useUsuarioActual()` da el usuario de la sesión y `esAdmin` (ver [`authentication.md`](./authentication.md)), y `useBot.ts` agrupa los hooks de vinculación con Telegram.
 
 ### Anatomía de un hook de listado
 
@@ -70,21 +75,29 @@ export const useCategorias = () => {
 ```ts
 export const useCreateCategoria = (onSuccessCallback?: () => void) => {
     const queryClient = useQueryClient();
-    return useMutation({
+    const createMutation = useMutation({
         mutationFn: (payload: CategoriaPayload) => categoriaService.create(payload),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['categorias'] });
             onSuccessCallback?.();
         },
     });
+
+    return {
+        create: createMutation.mutate,
+        isLoading: createMutation.isPending,
+        isError: createMutation.isError,
+        isSuccess: createMutation.isSuccess,
+        error: createMutation.error,
+    };
 };
 ```
 
-**Patrón clave:** el hook recibe un `onSuccessCallback` opcional. El componente (formulario) lo usa para resetear su estado o mostrar un banner. Esto evita que el hook conozca la UI.
+**Patrón clave:** el hook recibe un `onSuccessCallback` opcional. El componente (formulario) lo usa para resetear su estado o mostrar un aviso. Esto evita que el hook conozca la UI.
 
 ### Cross-resource invalidation
 
-Solo `useCreateVenta` invalida una query de otro recurso:
+Solo `useCreateVenta` y `useUpdateVenta` invalidan una query de otro recurso:
 
 ```ts
 onSuccess: () => {
@@ -116,35 +129,29 @@ No hay skeleton, no hay `isError` con UI de error (la tabla simplemente no rende
 ### En formularios (`*Form.tsx`)
 
 ```tsx
-const { mutate: create, isPending: isCreating, isError: createError } = useCreateCategoria();
-const { mutate: update, isPending: isUpdating, isError: updateError } = useUpdateCategoria();
+const { create, isLoading: isCreating, error: createError } = useCreateCategoria();
+const { update, isLoading: isUpdating, error: updateError } = useUpdateCategoria();
 
 if (createError) {
     // muestra banner rojo con mensaje extraído del AxiosError
 }
 ```
 
-Los formularios sí distinguen entre `isPending` (deshabilita el botón) e `isError` (banner). El mensaje se extrae con un cast inline repetido en 4 archivos. Ver [`conventions/error-handling.md`](../conventions/error-handling.md) para la refactorización propuesta.
+Los formularios sí distinguen entre `isLoading` (deshabilita el botón) y `error` (banner). El mensaje se extrae con un cast inline repetido en 4 archivos. Ver [`conventions/error-handling.md`](../conventions/error-handling.md) para la refactorización propuesta.
 
 ## Estado de éxito
 
-Los forms usan un estado local `showSuccess` con `setTimeout(3000)`:
+El formulario pasa un callback al hook, que limpia los campos y muestra el aviso:
 
 ```tsx
-const [showSuccess, setShowSuccess] = useState(false);
-
-const handleSubmit = () => {
-    create(payload, {
-        onSuccess: () => {
-            setShowSuccess(true);
-            setTimeout(() => setShowSuccess(false), 3000);
-            resetForm();
-        },
-    });
-};
+const toast = useToast();
+const { create, isLoading, error } = useCreateCategoria(() => {
+    resetForm();
+    toast.success('Categoría creada exitosamente');
+});
 ```
 
-No hay librería de toasts. La UX es aceptable pero no escalable. Si se quiere globalizar, una librería liviana (e.g. `sonner`) o un `<Toaster>` con un reducer global es el camino.
+Los avisos de éxito usan `useToast()` (`src/components/ui/useToast.ts`), con `<ToastProvider>` montado en `App.tsx`.
 
 ## Mutación vs. promesa
 

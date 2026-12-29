@@ -1,6 +1,6 @@
 # Arquitectura — Autenticación
 
-La app usa autenticación **básica con bearer token JWT** (o cualquier string opaco) almacenado en `localStorage`. No hay refresh token, no hay cookies `httpOnly`, no hay decodificación del JWT en cliente.
+La app usa autenticación con **bearer token opaco de Laravel Sanctum** almacenado en `localStorage`. No hay refresh token, no hay cookies `httpOnly`, el cliente no interpreta el token.
 
 ## Almacenamiento
 
@@ -28,40 +28,36 @@ export const destroyAllData = () => localStorage.clear();
 | Clave | Tipo | Contenido | Quién lo lee |
 |---|---|---|---|
 | `token-user` | `string` (token plano) | El bearer token. | `axios` interceptor, `<ProtectedRoute>`, `<GuestRoute>`. |
-| `auth-user` | `User` (objeto) | Datos del usuario autenticado. | `Header.tsx`, `VentaForm.tsx`. |
+| `auth-user` | `User` (objeto) | Datos del usuario autenticado. | `useUsuarioActual`, `VentaForm.tsx`. |
 
 ⚠ **`destroyAllData()` borra todas las claves** de `localStorage`. Se usa en logout pero **borraría también cualquier futuro dato no-auth**. Hoy no hay otros datos, pero es una trampa a futuro. Ver [`operations/troubleshooting.md`](../operations/troubleshooting.md).
 
 ## Hook `useAuth` (`src/hooks/useAuth.ts`)
 
+Expone `login`, `logout`, `isLoading`, `isError`, `error` e `isLoggingOut`.
+
+- **Login:** vacía la caché de TanStack Query, guarda `auth-user` y `token-user` y navega a `/inicio`.
+- **Logout:** borra el storage, navega a `/login` y vacía la caché, para que el siguiente usuario no vea datos del anterior.
+
+## Usuario actual y roles (`src/hooks/useUsuarioActual.ts`)
+
 ```ts
-export const useAuth = () => {
-    const navigate = useNavigate();
-
-    const login = useMutation({
-        mutationFn: (creds: LoginPayload) => authService.login(creds),
-        onSuccess: (response) => {
-            saveData('auth-user', response.user);
-            saveData('token-user', response.token);
-            navigate('/inicio', { replace: true });
-        },
-    });
-
-    const logout = useMutation({
-        mutationFn: () => authService.logout(),
-        onSuccess: () => {
-            destroyData('auth-user');
-            destroyData('token-user');
-            destroyAllData();           // ⚠ ver nota arriba
-            navigate('/login', { replace: true });
-        },
-    });
-
-    return { login, logout };
-};
+const { user, esAdmin, isPending } = useUsuarioActual();
 ```
 
-El hook **no expone `user` ni `isAuthenticated`**: el consumidor tiene que leer `getData<User>('auth-user')` y `getData<string>('token-user')` por su cuenta. Es una decisión deliberada para mantener el hook simple, pero acopla los componentes al storage. Mejora propuesta: centralizar en `useAuth().user`.
+Muestra el usuario guardado en `auth-user` y lo refresca desde `GET /api/auth/me` (`staleTime` de un minuto). Así, un cambio de rol se refleja sin volver a iniciar sesión.
+
+Los roles posibles son `admin`, `vendedor` y `cliente`. `esAdmin` controla el enlace **Usuarios** del sidebar y `<AdminRoute>`. Es solo una ayuda de interfaz: el permiso real lo comprueba el backend, que responde 403.
+
+`VentaForm` todavía lee `getData<User>('auth-user')` directamente.
+
+## Alta de usuarios
+
+No hay registro público. Un administrador crea las cuentas y asigna los roles en `/usuarios`; el primer administrador se crea en el backend con `php artisan usuarios:crear-admin {email}`. Reglas del formulario:
+
+- La contraseña tiene un mínimo de 8 caracteres. Al editar es opcional; cambiarla cierra las sesiones de ese usuario.
+- Hay que elegir al menos un rol.
+- Un administrador no puede quitarse su propio rol de administrador.
 
 ## Flujo de login
 
@@ -70,7 +66,7 @@ El hook **no expone `user` ni `isAuthenticated`**: el consumidor tiene que leer 
     └── useAuth().login.mutate({ email, password })
             └── authService.login() → POST /api/auth/login
                     └── Api (axios) → backend
-                            └── 200 { user, token }
+                            └── 200 { success, message, data: { user, token } }
                                     └── onSuccess:
                                         ├── saveData('auth-user', user)
                                         ├── saveData('token-user', token)
@@ -89,7 +85,8 @@ El hook **no expone `user` ni `isAuthenticated`**: el consumidor tiene que leer 
                         ├── destroyData('auth-user')
                         ├── destroyData('token-user')
                         ├── destroyAllData()
-                        └── navigate('/login', { replace: true })
+                        ├── navigate('/login', { replace: true })
+                        └── queryClient.clear()
 ```
 
 El `replace: true` evita que el botón "atrás" del navegador devuelva al usuario a una página autenticada.
@@ -110,60 +107,26 @@ if (getData<string>('token-user')) {
 }
 ```
 
-**No validan el token** (no decodifican, no verifican expiración, no hacen ping al backend). Si un token expirado queda en `localStorage`, el guard lo considera válido y la app entrará en bucle de carga (ver problema 401 abajo).
+**No validan el token** (no decodifican, no verifican expiración, no hacen ping al backend). Si un token expirado queda en `localStorage`, el guard lo considera válido hasta que la primera petición devuelva 401 (ver abajo).
+
+`<AdminRoute>` sí consulta al backend, a través de `useUsuarioActual()`. Ver [`routing.md`](./routing.md#guards).
 
 ## Axios interceptor
 
-`src/config/axios.ts` configura la instancia única:
-
-```ts
-const Api = axios.create({
-    baseURL: import.meta.env.VITE_APP_API_URL,
-    headers: { 'Content-Type': 'application/json' },
-});
-
-Api.interceptors.request.use((config) => {
-    const token = getData<string>('token-user');
-    if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
-    }
-    config.baseURL = import.meta.env.VITE_APP_API_URL;  // re-evaluado por si cambió en runtime
-    return config;
-});
-
-export default Api;
-```
+`src/config/axios.ts` configura la instancia única. El código está en [`api-client.md`](./api-client.md#definición).
 
 **Por qué el interceptor y no solo el constructor:** el header `Authorization` del constructor se evalúa **una vez** al crear la instancia. Si el usuario no está logado al inicio, el header es `Bearer null` y queda fijo para siempre. El interceptor re-lee `localStorage` **en cada request**, garantizando que el token actual se use.
 
-## Manejo de 401 — **ausente**
+## Manejo de 401
 
-El proyecto **no** tiene interceptor de respuesta. Si el backend devuelve `401 Token expired`, el componente lo recibe como un error genérico:
-
-- Las tablas se quedan en `isLoading: false` con `data: undefined` → no renderizan filas ni error.
-- Los forms muestran un banner rojo genérico.
-
-**Mejora obligatoria:** añadir un interceptor de respuesta que, ante 401, ejecute el logout:
-
-```ts
-Api.interceptors.response.use(
-    (res) => res,
-    (error) => {
-        if (error.response?.status === 401) {
-            destroyData('token-user');
-            destroyData('auth-user');
-            window.location.href = '/login';
-        }
-        return Promise.reject(error);
-    },
-);
-```
+`src/config/axios.ts` tiene un interceptor de respuesta. Ante un 401 con sesión abierta (token vencido o revocado, por ejemplo tras un cambio de contraseña), borra `auth-user` y `token-user` y vuelve a `/login`. El 401 del propio login no redirige, porque todavía no hay sesión.
 
 ## Endpoints de auth consumidos
 
 | Método | Path | Body | Respuesta |
 |---|---|---|---|
-| `POST` | `/api/auth/login` | `{ email, password }` | `{ user: User, token: string }` |
+| `POST` | `/api/auth/login` | `{ email, password }` | `{ success, message, data: { user, token } }` |
+| `GET` | `/api/auth/me` | — | `{ success, data: User }` |
 | `POST` | `/api/auth/logout` | — | `void` o `{ success: true }` |
 
 Ver [`architecture/api-client.md`](./api-client.md) para el resto de endpoints.
@@ -173,21 +136,27 @@ Ver [`architecture/api-client.md`](./api-client.md) para el resto de endpoints.
 `src/types/auth.types.ts`:
 
 ```ts
+export type NombreRol = 'admin' | 'vendedor' | 'cliente';
+
 export interface User {
     id: number;
-    nombre: string;
+    name: string;
     email: string;
-    // …campos adicionales según el backend
+    email_verified_at: string | null;
+    created_at: string;
+    updated_at: string;
+    roles?: { id: number; nombre: NombreRol }[];
 }
 
-export interface LoginPayload {
-    email: string;
-    password: string;
+export interface AuthSession {
+    user: User;
+    token: string;
 }
 
 export interface LoginResponse {
-    user: User;
-    token: string;
+    success: boolean;
+    message: string;
+    data: AuthSession;
 }
 ```
 

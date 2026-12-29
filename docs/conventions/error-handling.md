@@ -1,10 +1,10 @@
 # Convenciones — Manejo de errores
 
-El proyecto no usa librería de validación ni toasts. Los errores de la API se manejan con:
+El proyecto no usa librería de validación. Los errores de la API se manejan con:
 
 1. **Cast inline de `AxiosError`** repetido en 4 formularios.
 2. **Banner rojo local** con `setState`.
-3. **`window.confirm`** para acciones destructivas / edición.
+3. **`<ConfirmModal>`** para acciones destructivas / edición.
 
 Este documento describe el patrón actual y propone un refactor.
 
@@ -13,7 +13,7 @@ Este documento describe el patrón actual y propone un refactor.
 ### En formularios
 
 ```tsx
-const { mutate: create, isPending: isCreating, isError: createError } = useCreateCategoria();
+const { create, isLoading: isCreating, error: createError } = useCreateCategoria();
 
 return (
     <form>
@@ -30,6 +30,8 @@ return (
 
 El cast `(createError as { response?: { data?: { message?: string } } })` está **duplicado en 4 formularios** (`CategoriaForm`, `ProductoForm`, `ProveedorForm`, `CompraForm`, `VentaForm`).
 
+`CategoriaForm` y `UsuarioForm` muestran antes `errores`, donde el backend explica cada validación fallida (por ejemplo, "Ya existe una categoría con ese prefijo."); `message` es genérico. Los demás formularios todavía muestran solo `message`.
+
 ### Por qué se repite
 
 TanStack Query v5 tipa `useMutation().error` como `unknown` por defecto. Para acceder a `error.response.data.message` hay que hacer un cast o tipar la mutación.
@@ -45,6 +47,7 @@ import type { AxiosError } from 'axios';
 
 interface ApiErrorBody {
     message?: string;
+    errores?: string;
     error?: string;
 }
 
@@ -52,6 +55,7 @@ export const getApiErrorMessage = (err: unknown, fallback = 'Ha ocurrido un erro
     if (!err) return fallback;
     const axiosErr = err as AxiosError<ApiErrorBody>;
     return (
+        axiosErr?.response?.data?.errores ??
         axiosErr?.response?.data?.message ??
         axiosErr?.response?.data?.error ??
         axiosErr?.message ??
@@ -204,5 +208,4 @@ Cada form pasa de ~150 líneas a ~80.
 | Banner rojo duplicado en 5 forms | `<ErrorBanner error={…} />` | Bajo |
 | Tablas no manejan `isError` | Branch explícito en cada tabla (o en `<DataTable>`) | Medio |
 | Sin validación rica | `react-hook-form` + `Zod` | Alto (refactor global) |
-| `window.confirm` para edición | Modal estilizado | Medio |
 | Sin `aria-live` en errores | Añadir `role="alert"` y `aria-live="polite"` | Bajo |

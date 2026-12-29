@@ -35,17 +35,19 @@ import { Pencil, Plus, Trash2, LogOut } from 'lucide-react';
 | `Users` | Link "Proveedores" en `<Sidebar>`. |
 | `ShoppingCart` | Link "Compras" en `<Sidebar>`. |
 | `DollarSign` | Link "Ventas" en `<Sidebar>`. |
+| `UserCog` | Link "Usuarios" en `<Sidebar>` (solo administradores). |
 
 ## Sidebar
 
 ```tsx
-const navItems = [
+const links = [
     { to: '/inicio',       label: 'Dashboard',  icon: ChartPie },
     { to: '/categorias',   label: 'Categorías', icon: ChartColumnStacked },
     { to: '/proveedores',  label: 'Proveedores',icon: Users },
     { to: '/productos',    label: 'Productos',  icon: Package },
     { to: '/compras',      label: 'Compras',    icon: ShoppingCart },
     { to: '/ventas',       label: 'Ventas',     icon: DollarSign },
+    ...(esAdmin ? [{ to: '/usuarios', label: 'Usuarios', icon: UserCog }] : []),
 ];
 ```
 

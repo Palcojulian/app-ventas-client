@@ -79,26 +79,9 @@ destroyData('auth-user');
 destroyData('token-user');
 ```
 
-### 7. No hay interceptor de 401
+### 7. Interceptor de 401 — resuelto
 
-**Síntoma:** si el token expira, las queries fallan silenciosamente. Las tablas se quedan vacías, los forms muestran error genérico.
-
-**Causa:** no hay `Api.interceptors.response.use(...)`.
-
-**Solución:** añadir interceptor en `src/config/axios.ts`:
-```ts
-Api.interceptors.response.use(
-    (res) => res,
-    (error) => {
-        if (error.response?.status === 401) {
-            destroyData('token-user');
-            destroyData('auth-user');
-            window.location.href = '/login';
-        }
-        return Promise.reject(error);
-    },
-);
-```
+Ver [`architecture/authentication.md`](../architecture/authentication.md).
 
 ### 8. `VentaForm` asigna `id_cliente = user?.id`
 
@@ -128,13 +111,9 @@ button, nav, header {
 }
 ```
 
-### 10. `Home.tsx` es un placeholder
+### 10. `Home.tsx` como placeholder — resuelto
 
-**Síntoma:** la ruta `/inicio` renderiza solo `<h1>HOME PAGE</h1>`.
-
-**Causa:** nunca se implementó el dashboard.
-
-**Solución:** o bien (a) implementar widgets de resumen (total de ventas del día, productos con stock bajo, etc.) o (b) eliminar la ruta y el link del sidebar hasta tener contenido.
+`/inicio` muestra indicadores y las últimas ventas.
 
 ### 11. Headings con estilos globales afectan contenido
 
@@ -164,7 +143,7 @@ button, nav, header {
 
 **Síntoma:** las 5 tablas son casi idénticas (wrapper, thead, isLoading → "Cargando...").
 
-**Solución:** extraer `<DataTable<T>>` genérico. Ver [`conventions/tables.md`](./tables.md).
+**Solución:** extraer `<DataTable<T>>` genérico. Ver [`conventions/tables.md`](../conventions/tables.md).
 
 ### 15. `<SearchableSelect>` subutilizado
 
@@ -175,11 +154,9 @@ button, nav, header {
 - `CompraForm.id_producto`
 - `VentaForm.id_cliente` (cuando se implemente)
 
-### 16. `window.confirm` para edición
+### 16. `window.confirm` para edición — resuelto
 
-**Síntoma:** modal nativo, bloqueante, no estilizable.
-
-**Solución:** modal estilizado o `<dialog>` HTML5, o doble-click dentro de 2 segundos.
+Los formularios usan `<ConfirmModal>`. Ver [`conventions/forms.md`](../conventions/forms.md).
 
 ### 17. Cast inline de `AxiosError` repetido 5 veces
 
@@ -242,18 +219,11 @@ const queryClient = new QueryClient({
 });
 ```
 
-### 23. `useAuth` no expone `user`
+### 23. `VentaForm` lee el usuario directamente del storage
 
-**Síntoma:** `Header` y `VentaForm` leen `getData<User>('auth-user')` directamente, saltándose el hook.
+**Síntoma:** `VentaForm` usa `getData<User>('auth-user')`, así que no se entera de los cambios que devuelve `GET /api/auth/me`.
 
-**Solución:** añadir `user` al return de `useAuth`:
-```ts
-export const useAuth = () => {
-    const [user, setUser] = useState<User | null>(getData<User>('auth-user'));
-    // … login, logout
-    return { user, login, logout };
-};
-```
+**Solución:** usar `useUsuarioActual()`, como `Header`, `Perfil` y `Sidebar`.
 
 ### 24. Sin validación de formularios
 
@@ -338,11 +308,11 @@ git commit -m "Add AGENTS.md with dev conventions"
 
 **Solución:** poner nombre/email del autor o quitar el footer.
 
-### 35. Sin 404 page
+### 35. Las URLs inválidas no muestran la página 404
 
 **Síntoma:** rutas inválidas redirigen silenciosamente a `/inicio`.
 
-**Solución:** crear `<NotFound/>` y reemplazar el catch-all:
+**Solución:** `<NotFound/>` ya existe en `/404`; falta usarlo en el catch-all:
 ```tsx
 <Route path="*" element={<NotFound/>} />
 ```

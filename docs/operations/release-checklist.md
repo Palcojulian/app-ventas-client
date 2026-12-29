@@ -41,14 +41,17 @@ Abrir `http://localhost:5173`.
 - [ ] **Guard de ruta:** sin sesión, intentar ir a `/categorias` → redirige a `/login`.
 - [ ] **Guard inverso:** con sesión, intentar ir a `/login` → redirige a `/inicio`.
 - [ ] **Refresh:** recargar la página en una ruta protegida → la sesión persiste.
+- [ ] **Sesión revocada:** cambiar la contraseña del usuario desde otra cuenta de administrador → su siguiente petición lo lleva a `/login`.
 
 ### 3.2. Categorías
 
 - [ ] La tabla carga con datos.
-- [ ] **Crear:** completar form, click "Crear" → banner verde, fila aparece en la tabla.
+- [ ] **Crear:** completar form, click "Crear" → aviso de éxito, fila aparece en la tabla.
 - [ ] **Editar:** click en lápiz de una fila → form se rellena, campos inmutables deshabilitados.
-- [ ] **Editar (update):** cambiar un campo, confirmar → banner verde, fila actualizada.
+- [ ] **Editar (update):** cambiar un campo, confirmar → aviso de éxito, fila actualizada.
 - [ ] **Cancelar edición:** click "Cancelar" → form se resetea a modo creación.
+- [ ] **Prefijo repetido:** crear una con un prefijo existente → muestra "Ya existe una categoría con ese prefijo."
+- [ ] **Categorías base:** en una instalación nueva aparecen Granos y despensa, Bebidas, Lácteos, Snacks y dulces y Aseo.
 
 ### 3.3. Proveedores
 
@@ -57,7 +60,7 @@ Abrir `http://localhost:5173`.
 ### 3.4. Productos
 
 - [ ] La tabla carga con productos.
-- [ ] El select de categorías está populado.
+- [ ] El select de categorías está populado y no ofrece las inactivas.
 - [ ] **Crear:** crear un producto nuevo → aparece en la tabla.
 - [ ] **Editar:** el campo `id_categoria` está deshabilitado en edición (esto es esperado, ver [`conventions/forms.md`](../conventions/forms.md)).
 
@@ -71,9 +74,16 @@ Abrir `http://localhost:5173`.
 
 - [ ] La tabla carga con ventas existentes.
 - [ ] **Crear:** registrar una venta con al menos un detalle → aparece en la tabla.
+- [ ] **Completar y anular:** completar una venta pendiente descuenta stock; anular una completada lo repone; sin stock suficiente se muestra el error.
 - [ ] **Validar stock:** tras una venta, ir a Productos y verificar que el stock del producto vendido **disminuyó** (debería invalidar `['productos']` en `useCreateVenta`).
 
-### 3.7. Responsive
+### 3.7. Usuarios
+
+- [ ] **Administrador:** ve el enlace **Usuarios**, crea un usuario con rol y aparece en la lista.
+- [ ] **Sin ser administrador:** no ve el enlace, y al entrar en `/usuarios` va a `/inicio`.
+- [ ] **Editarse a uno mismo:** el rol de administrador aparece bloqueado.
+
+### 3.8. Responsive
 
 - [ ] Abrir DevTools,模拟 móvil (375 px): el sidebar se colapsa y aparece un botón ☰.
 - [ ] Click en ☰: sidebar desliza desde la izquierda, overlay oscuro.
