@@ -99,7 +99,7 @@ export interface Compra {
 
 Algunos tipos se importan desde otros archivos:
 
-- `User` en `auth.types.ts` se importa donde haga falta (e.g. `VentaForm` para `id_cliente`).
+- `User` en `auth.types.ts` se importa donde haga falta (e.g. `VentaForm` para mostrar el vendedor).
 - `Producto` en `producto.types.ts` se importa desde `compra.types.ts` y `venta.types.ts` — **aunque hoy se re-declara** (ver siguiente sección).
 
 ## Duplicación de tipos

@@ -83,13 +83,9 @@ destroyData('token-user');
 
 Ver [`architecture/authentication.md`](../architecture/authentication.md).
 
-### 8. `VentaForm` asigna `id_cliente = user?.id`
+### 8. Todas las ventas aparecen con el cliente `systemcliente`
 
-**Síntoma:** el cliente de la venta es siempre el usuario logado. No hay forma de vender a otro cliente.
-
-**Causa:** placeholder o bug. El form no tiene selector de cliente.
-
-**Solución:** añadir un `useClientes()` + `<select>` o `<SearchableSelect>` para `id_cliente`. Ver [`development/adding-a-new-entity.md`](../development/adding-a-new-entity.md) para un ejemplo de Select con datos de otra entidad.
+**Causa:** es lo esperado por ahora. `VentaForm` no envía `id_cliente` y el backend asigna el cliente por defecto (`system@correo.com`).
 
 ### 9. `user-select: none` global impide copiar texto
 
@@ -152,7 +148,7 @@ button, nav, header {
 **Solución:** aplicar `<SearchableSelect>` también a:
 - `ProductoForm.id_categoria`
 - `CompraForm.id_producto`
-- `VentaForm.id_cliente` (cuando se implemente)
+- `VentaForm.id_cliente` (si se añade la selección de cliente)
 
 ### 16. `window.confirm` para edición — resuelto
 

@@ -20,7 +20,6 @@ interface DetalleUI extends DetalleVentaPayload {
 
 const VentaForm = () => {
     const user = getData<User>('auth-user');
-    const id_cliente = user?.id ?? 0;
     const toast = useToast();
 
     const [metodoPago, setMetodoPago] = useState('efectivo');
@@ -90,7 +89,6 @@ const VentaForm = () => {
     const handleSubmit = (e: FormEvent) => {
         e.preventDefault();
         const payload = {
-            id_cliente,
             impuestos: 0,
             descuento: 0,
             metodo_pago: metodoPago,

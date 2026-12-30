@@ -63,7 +63,6 @@ export interface VentaResponse {
 }
 
 export interface VentaPayload {
-    id_cliente: number;
     impuestos: number;
     descuento: number;
     metodo_pago: string;
