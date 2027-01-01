@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, KeyboardEvent } from 'react';
 import {
     Package,
     RefreshCw,
@@ -9,6 +9,7 @@ import {
     Tag,
     DollarSign,
     Boxes,
+    Barcode,
 } from 'lucide-react';
 import { useCreateProducto, useUpdateProducto } from '../hooks/useProducto';
 import { useCategorias } from '../hooks/useCategoria';
@@ -33,6 +34,7 @@ const ProductoForm = ({ producto, onCancel }: ProductoFormProps) => {
     const { data: categorias } = useCategorias();
 
     const [nombre, setNombre] = useState(producto?.nombre ?? '');
+    const [codigoBarras, setCodigoBarras] = useState(producto?.codigo_barras ?? '');
     const [descripcion, setDescripcion] = useState(producto?.descripcion ?? '');
     const [idCategoria, setIdCategoria] = useState<number>(producto?.id_categoria ?? 0);
     const [precioVenta, setPrecioVenta] = useState(producto?.precio_venta ?? 0);
@@ -44,6 +46,7 @@ const ProductoForm = ({ producto, onCancel }: ProductoFormProps) => {
 
     const handleSuccess = (msg: string) => {
         setNombre('');
+        setCodigoBarras('');
         setDescripcion('');
         setIdCategoria(0);
         setPrecioVenta(0);
@@ -58,7 +61,7 @@ const ProductoForm = ({ producto, onCancel }: ProductoFormProps) => {
     const { create, isLoading: isCreating, error: createError } = useCreateProducto(() =>
         handleSuccess('Producto creado exitosamente'),
     );
-    const { update, isLoading: isUpdating } = useUpdateProducto(() =>
+    const { update, isLoading: isUpdating, error: updateError } = useUpdateProducto(() =>
         handleSuccess('Producto actualizado exitosamente'),
     );
     const isLoading = isCreating || isUpdating;
@@ -67,6 +70,7 @@ const ProductoForm = ({ producto, onCancel }: ProductoFormProps) => {
         e.preventDefault();
         const payload = {
             nombre,
+            codigo_barras: codigoBarras.trim() || null,
             descripcion,
             id_categoria: idCategoria,
             precio_venta: precioVenta,
@@ -89,6 +93,7 @@ const ProductoForm = ({ producto, onCancel }: ProductoFormProps) => {
             id: producto.id,
             payload: {
                 nombre,
+                codigo_barras: codigoBarras.trim() || null,
                 descripcion,
                 id_categoria: idCategoria,
                 precio_venta: precioVenta,
@@ -102,6 +107,7 @@ const ProductoForm = ({ producto, onCancel }: ProductoFormProps) => {
 
     const handleReset = () => {
         setNombre('');
+        setCodigoBarras('');
         setDescripcion('');
         setIdCategoria(0);
         setPrecioVenta(0);
@@ -111,8 +117,15 @@ const ProductoForm = ({ producto, onCancel }: ProductoFormProps) => {
         setEstado('activo');
     };
 
-    const serverError = (createError as { response?: { data?: { message?: string } } })
-        ?.response?.data?.message;
+    /** Los lectores de código de barras terminan con Enter: no debe enviar el formulario a medias. */
+    const ignorarEnter = (e: KeyboardEvent<HTMLInputElement>) => {
+        if (e.key === 'Enter') e.preventDefault();
+    };
+
+    const errorData = ((createError ?? updateError) as {
+        response?: { data?: { message?: string; errores?: string } };
+    } | null)?.response?.data;
+    const serverError = errorData?.errores ?? errorData?.message;
 
     const categoriaOptions = [
         { value: 0, label: 'Selecciona una categoría' },
@@ -160,6 +173,19 @@ const ProductoForm = ({ producto, onCancel }: ProductoFormProps) => {
                         placeholder="Ej. Coca Cola 600ml"
                         required
                         leftIcon={<Tag size={16} />}
+                    />
+
+                    <Input
+                        label="Código de barras"
+                        id="codigo_barras"
+                        value={codigoBarras}
+                        onChange={(e) => setCodigoBarras(e.target.value)}
+                        onKeyDown={ignorarEnter}
+                        placeholder="Ej. 7702001000012"
+                        inputMode="numeric"
+                        autoComplete="off"
+                        leftIcon={<Barcode size={16} />}
+                        helper="Opcional. Cada sabor o tamaño tiene el suyo."
                     />
 
                     <Textarea

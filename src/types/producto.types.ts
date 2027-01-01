@@ -1,6 +1,7 @@
 export interface Producto {
     id: number;
     codigo: string;
+    codigo_barras: string | null;
     nombre: string;
     descripcion: string;
     id_categoria: number;
@@ -17,6 +18,7 @@ export interface Producto {
 
 export interface ProductoPayload {
     codigo?: string;
+    codigo_barras?: string | null;
     nombre: string;
     descripcion: string;
     id_categoria: number;
@@ -31,6 +33,7 @@ export interface ProductoPayload {
 export interface ProductoResponse {
     id: number;
     codigo: string;
+    codigo_barras: string | null;
     nombre: string;
     descripcion: string;
     id_categoria: number;

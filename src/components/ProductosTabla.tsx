@@ -61,6 +61,11 @@ const ProductosTabla = ({ onEdit }: ProductosTablaProps) => {
                                             <td className="px-4 py-3 text-sm text-gray-500">{producto.id}</td>
                                             <td className="px-4 py-3 text-sm font-mono text-gray-700 hidden md:table-cell">
                                                 {producto.codigo}
+                                                {producto.codigo_barras && (
+                                                    <span className="block text-xs text-gray-400">
+                                                        {producto.codigo_barras}
+                                                    </span>
+                                                )}
                                             </td>
                                             <td className="px-4 py-3 text-sm font-medium text-gray-900">
                                                 {producto.nombre}
@@ -138,6 +143,7 @@ const ProductosTabla = ({ onEdit }: ProductosTablaProps) => {
                                         <p className="mt-0.5 text-xs text-gray-500">
                                             #{producto.id} · {producto.codigo}
                                             {producto.categoria ? ` · ${producto.categoria}` : ''}
+                                            {producto.codigo_barras ? ` · ${producto.codigo_barras}` : ''}
                                         </p>
                                         <div className="mt-2 flex items-center gap-3 text-xs">
                                             <span className="text-gray-600">
