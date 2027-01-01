@@ -130,6 +130,8 @@ El label del botón cambia según el modo.
 
 `CompraForm` y `VentaForm` no siguen el paradigma `Form + Tabla` side-by-side. Son formularios con **líneas de detalle** (`detalles[]`) que se editan inline.
 
+`VentaForm` calcula el cambio cuando el pago es en efectivo. El valor recibido es opcional, acepta `50000` o `50.000` y no se envía a la API.
+
 ```tsx
 // VentaForm.tsx (extracto)
 const [detalles, setDetalles] = useState<DetalleVenta[]>([]);

@@ -1,11 +1,16 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { isAxiosError } from 'axios';
 import { useUpdateVenta, useVentas } from '../hooks/useVenta';
 import type { EstadoVenta, Venta } from '../types/venta.types';
 import VentaAcciones from './VentaAcciones';
+import VentaDetalleModal from './VentaDetalleModal';
+import { useTabla } from '../hooks/useTabla';
+import { dinero } from '../utils/formato';
 import Badge from './ui/Badge';
 import { estadoToVariant } from './ui/badge-helpers';
+import Buscador from './ui/Buscador';
 import EmptyState from './ui/EmptyState';
+import Paginacion from './ui/Paginacion';
 import { ConfirmModal } from './ui/Modal';
 import { useToast } from './ui/useToast';
 
@@ -16,18 +21,24 @@ interface CambioEstado {
 
 const descripcionCambio = ({ venta, estado }: CambioEstado) => {
     if (estado === 'completado') {
-        return `Se descontará del stock lo vendido en ${venta.numero_factura}.`;
+        return `Lo vendido en ${venta.numero_factura} se descontará de la cantidad disponible.`;
     }
 
     return venta.estado === 'completado'
-        ? `${venta.numero_factura} quedará cancelada y sus productos volverán al stock.`
-        : `${venta.numero_factura} quedará cancelada. El stock no cambia.`;
+        ? `${venta.numero_factura} quedará cancelada y sus productos volverán a estar disponibles.`
+        : `${venta.numero_factura} quedará cancelada. La cantidad disponible no cambia.`;
 };
+
+const textoBusqueda = ({ id, numero_factura, cliente, usuario_sistema, estado, created_at }: Venta) =>
+    [id, numero_factura, cliente, usuario_sistema, estado, new Date(created_at).toLocaleDateString()].join(' ');
 
 const VentasTabla = () => {
     const { data: ventas, isLoading } = useVentas();
+    const recientes = useMemo(() => ventas && [...ventas].sort((a, b) => b.id - a.id), [ventas]);
+    const tabla = useTabla(recientes, textoBusqueda);
     const { update, isLoading: actualizando } = useUpdateVenta();
     const toast = useToast();
+    const [detalle, setDetalle] = useState<Venta | null>(null);
     const [cambio, setCambio] = useState<CambioEstado | null>(null);
 
     const completar = cambio?.estado === 'completado';
@@ -58,6 +69,13 @@ const VentasTabla = () => {
 
     return (
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 w-full overflow-hidden">
+            <Buscador
+                id="buscar_ventas"
+                value={tabla.busqueda}
+                onChange={tabla.setBusqueda}
+                placeholder="Buscar por factura, cliente, vendedor, estado o fecha"
+            />
+
             <div className="hidden sm:block overflow-x-auto scrollbar-thin">
                 <table className="w-full min-w-[620px]">
                     <thead className="bg-gray-50">
@@ -83,8 +101,8 @@ const VentasTabla = () => {
                                       ))}
                                   </tr>
                               ))
-                            : ventas && ventas.length > 0
-                              ? ventas.map((venta) => (
+                            : tabla.visibles.length > 0
+                              ? tabla.visibles.map((venta) => (
                                     <tr key={venta.id} className="hover:bg-gray-50 transition-colors">
                                         <td className="px-4 py-3 text-sm text-gray-500 hidden xl:table-cell">{venta.id}</td>
                                         <td className="px-4 py-3 text-sm font-mono font-medium text-gray-900 whitespace-nowrap">
@@ -97,7 +115,7 @@ const VentasTabla = () => {
                                             {venta.usuario_sistema}
                                         </td>
                                         <td className="px-4 py-3 text-sm font-semibold text-gray-900">
-                                            ${Number(venta.total).toFixed(2)}
+                                            {dinero(venta.total)}
                                         </td>
                                         <td className="px-4 py-3">
                                             <Badge variant={estadoToVariant(venta.estado)}>
@@ -108,7 +126,11 @@ const VentasTabla = () => {
                                             {new Date(venta.created_at).toLocaleDateString()}
                                         </td>
                                         <td className="px-4 py-3">
-                                            <VentaAcciones venta={venta} onCambiarEstado={handleCambiarEstado} />
+                                            <VentaAcciones
+                                                venta={venta}
+                                                onVer={setDetalle}
+                                                onCambiarEstado={handleCambiarEstado}
+                                            />
                                         </td>
                                     </tr>
                                 ))
@@ -116,8 +138,12 @@ const VentasTabla = () => {
                                     <tr>
                                         <td colSpan={8} className="px-4 py-10">
                                             <EmptyState
-                                                title="Sin ventas registradas"
-                                                description="Cuando registres una venta aparecerá aquí."
+                                                title={tabla.buscando ? 'Sin resultados' : 'Sin ventas registradas'}
+                                                description={
+                                                    tabla.buscando
+                                                        ? 'Prueba con otras palabras.'
+                                                        : 'Cuando registres una venta aparecerá aquí.'
+                                                }
                                             />
                                         </td>
                                     </tr>
@@ -134,8 +160,8 @@ const VentasTabla = () => {
                             <div className="h-3 bg-gray-200 rounded animate-pulse w-1/2" />
                         </div>
                     ))
-                ) : ventas && ventas.length > 0 ? (
-                    ventas.map((venta) => (
+                ) : tabla.visibles.length > 0 ? (
+                    tabla.visibles.map((venta) => (
                         <div key={venta.id} className="p-4">
                             <div className="flex items-start justify-between gap-3">
                                 <div className="min-w-0 flex-1">
@@ -158,11 +184,15 @@ const VentasTabla = () => {
                                             {new Date(venta.created_at).toLocaleDateString()}
                                         </span>
                                         <span className="text-base font-bold text-indigo-700">
-                                            ${Number(venta.total).toFixed(2)}
+                                            {dinero(venta.total)}
                                         </span>
                                     </div>
                                     <div className="mt-3">
-                                        <VentaAcciones venta={venta} onCambiarEstado={handleCambiarEstado} />
+                                        <VentaAcciones
+                                                venta={venta}
+                                                onVer={setDetalle}
+                                                onCambiarEstado={handleCambiarEstado}
+                                            />
                                     </div>
                                 </div>
                             </div>
@@ -170,11 +200,26 @@ const VentasTabla = () => {
                     ))
                 ) : (
                     <EmptyState
-                        title="Sin ventas registradas"
-                        description="Cuando registres una venta aparecerá aquí."
+                        title={tabla.buscando ? 'Sin resultados' : 'Sin ventas registradas'}
+                        description={
+                            tabla.buscando
+                                ? 'Prueba con otras palabras.'
+                                : 'Cuando registres una venta aparecerá aquí.'
+                        }
                     />
                 )}
             </div>
+
+            <Paginacion
+                desde={tabla.desde}
+                mostrados={tabla.visibles.length}
+                total={tabla.total}
+                pagina={tabla.pagina}
+                totalPaginas={tabla.totalPaginas}
+                onCambiar={tabla.setPagina}
+            />
+
+            {detalle && <VentaDetalleModal venta={detalle} onClose={() => setDetalle(null)} />}
 
             <ConfirmModal
                 open={cambio !== null}

@@ -15,6 +15,7 @@ import { useCreateProducto, useUpdateProducto } from '../hooks/useProducto';
 import { useCategorias } from '../hooks/useCategoria';
 import { useToast } from './ui/useToast';
 import { ConfirmModal } from './ui/Modal';
+import { dinero } from '../utils/formato';
 import Card from './ui/Card';
 import Input from './ui/Input';
 import Textarea from './ui/Textarea';
@@ -216,6 +217,7 @@ const ProductoForm = ({ producto, onCancel }: ProductoFormProps) => {
                             step="0.01"
                             min="0"
                             value={precioVenta}
+                            helper={dinero(precioVenta)}
                             onChange={(e) => setPrecioVenta(Number(e.target.value))}
                             placeholder="0.00"
                             required
@@ -228,6 +230,7 @@ const ProductoForm = ({ producto, onCancel }: ProductoFormProps) => {
                             step="0.01"
                             min="0"
                             value={costo}
+                            helper={dinero(costo)}
                             onChange={(e) => setCosto(Number(e.target.value))}
                             placeholder="0.00"
                             required
@@ -237,7 +240,7 @@ const ProductoForm = ({ producto, onCancel }: ProductoFormProps) => {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <Input
-                            label="Stock actual"
+                            label="Cantidad disponible"
                             id="stock_actual"
                             type="number"
                             min="0"
@@ -248,7 +251,7 @@ const ProductoForm = ({ producto, onCancel }: ProductoFormProps) => {
                             leftIcon={<Boxes size={16} />}
                         />
                         <Input
-                            label="Stock mínimo"
+                            label="Cantidad mínima"
                             id="stock_minimo"
                             type="number"
                             min="0"
@@ -257,7 +260,7 @@ const ProductoForm = ({ producto, onCancel }: ProductoFormProps) => {
                             placeholder="0"
                             required
                             leftIcon={<Boxes size={16} />}
-                            helper="Alertará cuando el stock esté por debajo de este valor."
+                            helper="Avisa cuando la cantidad disponible llegue a este valor."
                         />
                     </div>
 

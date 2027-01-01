@@ -97,7 +97,7 @@ export const useCreateCategoria = (onSuccessCallback?: () => void) => {
 
 ### Cross-resource invalidation
 
-Solo `useCreateVenta` y `useUpdateVenta` invalidan una query de otro recurso:
+`useCreateVenta`, `useUpdateVenta` y `useCreateCompra` también invalidan `['productos']`, porque cambian la cantidad disponible:
 
 ```ts
 onSuccess: () => {
@@ -106,8 +106,6 @@ onSuccess: () => {
     onSuccessCallback?.();
 },
 ```
-
-`useCreateCompra` **no** invalida `['productos']`, aunque una compra también afecta el stock. Es un bug latente. Ver [`operations/troubleshooting.md`](../operations/troubleshooting.md).
 
 ## Estado de carga y error
 
@@ -178,7 +176,7 @@ Component
 
 ## Lo que **no** se hace
 
-- **Sin `useInfiniteQuery`.** No hay paginación.
+- **Sin `useInfiniteQuery`.** La paginación de las tablas se hace en el navegador con `useTabla`.
 - **Sin `useSuspenseQuery`.** El proyecto no usa React Suspense para data.
 - **Sin `placeholderData` / `keepPreviousData`.** Refetch siempre reemplaza la lista entera.
 - **Sin `select` para transformar la respuesta.** El service ya devuelve `data` limpio.

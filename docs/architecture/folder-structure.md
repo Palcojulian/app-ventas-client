@@ -44,7 +44,10 @@ app-ventas-client/
     │   ├── ImportarProductosModal.tsx
     │   ├── VentaForm.tsx
     │   ├── VentasTabla.tsx
-    │   ├── VentaAcciones.tsx      # completar / anular ventas
+    │   ├── VentaAcciones.tsx      # ver / completar / anular ventas
+    │   ├── VentaDetalleModal.tsx  # productos de una venta
+    │   ├── ProductoDetalleModal.tsx # información completa de un producto
+    │   ├── RolesUsuario.tsx       # etiquetas con los roles
     │   ├── UsuarioForm.tsx        # alta y edición de usuarios, con roles
     │   ├── UsuariosTabla.tsx
     │   ├── VincularTelegram.tsx   # tarjeta de vinculación en Perfil
@@ -61,7 +64,8 @@ app-ventas-client/
     │   ├── useProducto.ts         # 4 hooks (incluye importar)
     │   ├── useProveedor.ts        # 3 hooks
     │   ├── useCompra.ts           # 2 hooks (sin update)
-    │   ├── useVenta.ts            # 3 hooks (update solo cambia el estado)
+    │   ├── useVenta.ts            # 4 hooks (update solo cambia el estado)
+    │   ├── useTabla.ts            # buscador y paginación de las tablas
     │   ├── useUsuario.ts          # 3 hooks
     │   ├── useUsuarioActual.ts    # usuario de la sesión y esAdmin
     │   └── useBot.ts              # vinculación con Telegram

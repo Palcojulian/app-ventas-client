@@ -5,6 +5,7 @@ import { useCreateCompra } from '../hooks/useCompra';
 import { useProveedores } from '../hooks/useProveedor';
 import { useProductos } from '../hooks/useProducto';
 import { useToast } from './ui/useToast';
+import { dinero } from '../utils/formato';
 import Card from './ui/Card';
 import Select from './ui/Select';
 import Button from './ui/Button';
@@ -221,7 +222,7 @@ const CompraForm = () => {
                                 <div className="flex justify-between items-center pt-1 border-t border-gray-200">
                                     <span className="text-xs text-gray-500">Subtotal</span>
                                     <span className="text-sm font-semibold text-gray-900">
-                                        ${(detalle.cantidad * detalle.costo_unitario).toFixed(2)}
+                                        {dinero(detalle.cantidad * detalle.costo_unitario)}
                                     </span>
                                 </div>
                             </div>
@@ -305,7 +306,7 @@ const CompraForm = () => {
                                                 />
                                             </td>
                                             <td className="px-4 py-2 text-sm font-semibold text-gray-900">
-                                                ${(detalle.cantidad * detalle.costo_unitario).toFixed(2)}
+                                                {dinero(detalle.cantidad * detalle.costo_unitario)}
                                             </td>
                                             <td className="px-4 py-2">
                                                 <button
@@ -328,7 +329,7 @@ const CompraForm = () => {
 
                 <div className="flex items-center justify-between p-4 bg-gradient-to-r from-indigo-50 to-violet-50 rounded-xl border border-indigo-100">
                     <span className="text-sm font-semibold text-gray-700">Total a pagar</span>
-                    <span className="text-2xl font-bold text-indigo-700">${total.toFixed(2)}</span>
+                    <span className="text-2xl font-bold text-indigo-700">{dinero(total)}</span>
                 </div>
 
                 <div className="flex flex-col-reverse sm:flex-row gap-2">

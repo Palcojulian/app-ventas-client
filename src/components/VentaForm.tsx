@@ -7,11 +7,13 @@ import { getData } from '../utils/storage';
 import type { User } from '../types/auth.types';
 import type { DetalleVentaPayload, Producto } from '../types/venta.types';
 import { METODOS_PAGO, ESTADOS_VENTA } from '../types/venta.types';
+import { dinero, leerDinero } from '../utils/formato';
 import { SearchableSelect } from './SearchableSelect';
 import { useToast } from './ui/useToast';
 import Card from './ui/Card';
 import Select from './ui/Select';
 import Button from './ui/Button';
+import Input from './ui/Input';
 
 interface DetalleUI extends DetalleVentaPayload {
     tempId: number;
@@ -28,16 +30,25 @@ const VentaForm = () => {
         { tempId: 1, id_producto: 0, cantidad: 1, precio_unitario: 0 },
     ]);
 
+    const [pagaCon, setPagaCon] = useState('');
+    const [ultimoCambio, setUltimoCambio] = useState<number | null>(null);
+
     const { data: productos } = useProductos();
+
+    const total = detalles.reduce((acc, d) => acc + d.cantidad * d.precio_unitario, 0);
+    const esEfectivo = metodoPago === 'efectivo';
+    const recibido = esEfectivo && pagaCon.trim() !== '' ? leerDinero(pagaCon) : null;
+    const pagoInvalido = esEfectivo && pagaCon.trim() !== '' && recibido === null;
+    const cambio = recibido === null ? null : recibido - total;
 
     const { create, isLoading, error } = useCreateVenta(() => {
         setMetodoPago('efectivo');
         setEstado('completado');
         setDetalles([{ tempId: Date.now(), id_producto: 0, cantidad: 1, precio_unitario: 0 }]);
+        setUltimoCambio(cambio);
+        setPagaCon('');
         toast.success('Venta registrada exitosamente');
     });
-
-    const total = detalles.reduce((acc, d) => acc + d.cantidad * d.precio_unitario, 0);
 
     const handleAddDetalle = () => {
         setDetalles((prev) => [
@@ -58,6 +69,7 @@ const VentaForm = () => {
     };
 
     const handleProductoChange = (tempId: number, idProducto: number) => {
+        setUltimoCambio(null);
         const producto: Producto | undefined = productos?.find((p) => p.id === idProducto);
         setDetalles((prev) =>
             prev.map((d) =>
@@ -101,6 +113,8 @@ const VentaForm = () => {
     };
 
     const handleReset = () => {
+        setPagaCon('');
+        setUltimoCambio(null);
         setMetodoPago('efectivo');
         setEstado('completado');
         setDetalles([{ tempId: Date.now(), id_producto: 0, cantidad: 1, precio_unitario: 0 }]);
@@ -146,6 +160,16 @@ const VentaForm = () => {
                 >
                     {serverErrorMsg && <p className="font-medium">{serverErrorMsg}</p>}
                     {serverErrorDetails && <p className="mt-1">{serverErrorDetails}</p>}
+                </div>
+            )}
+
+            {ultimoCambio !== null && (
+                <div
+                    role="status"
+                    className="mb-4 p-3 bg-emerald-50 text-emerald-800 rounded-lg border border-emerald-200 text-sm"
+                >
+                    Venta registrada. Cambio para el cliente:{' '}
+                    <span className="text-lg font-bold">{dinero(ultimoCambio)}</span>
                 </div>
             )}
 
@@ -221,7 +245,7 @@ const VentaForm = () => {
                                         options={getAvailableProducts(detalle.tempId).map((prod) => ({
                                             value: prod.id,
                                             label: `${prod.codigo} - ${prod.nombre}`,
-                                            subLabel: `Stock: ${prod.stock_actual}`,
+                                            subLabel: `Cantidad disponible: ${prod.stock_actual}`,
                                         }))}
                                     />
                                 </div>
@@ -233,16 +257,15 @@ const VentaForm = () => {
                                         value={detalle.cantidad}
                                         onChange={(v) => handleCantidadChange(detalle.tempId, v)}
                                     />
-                                    <MobileInput
-                                        label="Precio unit."
-                                        value={detalle.precio_unitario}
-                                        readOnly
-                                    />
+                                    <div>
+                                        <p className="block text-xs font-medium text-gray-600 mb-1">Precio unit.</p>
+                                        <p className="py-2 text-sm text-gray-900">{dinero(detalle.precio_unitario)}</p>
+                                    </div>
                                 </div>
                                 <div className="flex justify-between items-center pt-1 border-t border-gray-200">
                                     <span className="text-xs text-gray-500">Subtotal</span>
                                     <span className="text-sm font-semibold text-gray-900">
-                                        ${(detalle.cantidad * detalle.precio_unitario).toFixed(2)}
+                                        {dinero(detalle.cantidad * detalle.precio_unitario)}
                                     </span>
                                 </div>
                             </div>
@@ -260,10 +283,10 @@ const VentaForm = () => {
                                         <th className="px-4 py-2.5 text-left text-xs font-medium text-gray-500 uppercase w-24">
                                             Cantidad
                                         </th>
-                                        <th className="px-4 py-2.5 text-left text-xs font-medium text-gray-500 uppercase w-28">
+                                        <th className="px-4 py-2.5 text-left text-xs font-medium text-gray-500 uppercase w-36">
                                             Precio
                                         </th>
-                                        <th className="px-4 py-2.5 text-left text-xs font-medium text-gray-500 uppercase w-28">
+                                        <th className="px-4 py-2.5 text-left text-xs font-medium text-gray-500 uppercase w-36">
                                             Subtotal
                                         </th>
                                         <th className="px-4 py-2.5 w-10" />
@@ -287,7 +310,7 @@ const VentaForm = () => {
                                                         (prod) => ({
                                                             value: prod.id,
                                                             label: `${prod.codigo} - ${prod.nombre}`,
-                                                            subLabel: `Stock: ${prod.stock_actual}`,
+                                                            subLabel: `Cantidad disponible: ${prod.stock_actual}`,
                                                         }),
                                                     )}
                                                 />
@@ -307,17 +330,11 @@ const VentaForm = () => {
                                                     required
                                                 />
                                             </td>
-                                            <td className="px-4 py-2">
-                                                <input
-                                                    type="number"
-                                                    step="0.01"
-                                                    value={detalle.precio_unitario}
-                                                    readOnly
-                                                    className="w-full px-3 py-2 border border-gray-200 rounded-lg bg-gray-100 text-gray-600 text-sm cursor-not-allowed"
-                                                />
+                                            <td className="px-4 py-2 text-sm text-gray-600">
+                                                {dinero(detalle.precio_unitario)}
                                             </td>
                                             <td className="px-4 py-2 text-sm font-semibold text-gray-900">
-                                                ${(detalle.cantidad * detalle.precio_unitario).toFixed(2)}
+                                                {dinero(detalle.cantidad * detalle.precio_unitario)}
                                             </td>
                                             <td className="px-4 py-2">
                                                 <button
@@ -340,8 +357,37 @@ const VentaForm = () => {
 
                 <div className="flex items-center justify-between p-4 bg-gradient-to-r from-indigo-50 to-violet-50 rounded-xl border border-indigo-100">
                     <span className="text-sm font-semibold text-gray-700">Total de la venta</span>
-                    <span className="text-2xl font-bold text-indigo-700">${total.toFixed(2)}</span>
+                    <span className="text-2xl font-bold text-indigo-700">{dinero(total)}</span>
                 </div>
+
+                {esEfectivo && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+                        <Input
+                            label="¿Con cuánto paga el cliente?"
+                            id="paga_con"
+                            inputMode="decimal"
+                            autoComplete="off"
+                            value={pagaCon}
+                            onChange={(e) => setPagaCon(e.target.value)}
+                            placeholder="Ej. 50.000"
+                            leftIcon={<DollarSign size={16} />}
+                            error={pagoInvalido ? 'Escribe un valor válido. Ej. 50.000' : undefined}
+                            helper={recibido === null ? 'Opcional. Solo sirve para calcular el cambio.' : dinero(recibido)}
+                        />
+                        {cambio !== null && (
+                            <div role="status">
+                                <p className="text-sm font-medium text-gray-700 mb-1.5">
+                                    {cambio < 0 ? 'Falta por pagar' : 'Cambio para devolver'}
+                                </p>
+                                <p
+                                    className={`text-2xl font-bold ${cambio < 0 ? 'text-red-600' : 'text-emerald-700'}`}
+                                >
+                                    {dinero(Math.abs(cambio))}
+                                </p>
+                            </div>
+                        )}
+                    </div>
+                )}
 
                 <div className="flex flex-col-reverse sm:flex-row gap-2">
                     <Button
@@ -356,7 +402,7 @@ const VentaForm = () => {
                     <Button
                         type="submit"
                         variant="primary"
-                        disabled={isLoading || !user}
+                        disabled={isLoading || !user || pagoInvalido || (cambio !== null && cambio < 0)}
                         fullWidth
                         leftIcon={
                             isLoading ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />
@@ -376,14 +422,12 @@ const MobileInput = ({
     value,
     onChange,
     min,
-    readOnly,
 }: {
     label: string;
     type?: string;
     value: number;
     onChange?: (v: number) => void;
     min?: number;
-    readOnly?: boolean;
 }) => {
     return (
         <div>
@@ -392,9 +436,8 @@ const MobileInput = ({
                 type={type}
                 min={min}
                 value={value}
-                readOnly={readOnly}
                 onChange={(e) => onChange?.(Number(e.target.value))}
-                className={`w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 ${readOnly ? 'bg-gray-100 text-gray-600 cursor-not-allowed' : ''}`}
+                className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
             />
         </div>
     );

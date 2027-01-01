@@ -1,37 +1,40 @@
 import { Pencil } from 'lucide-react';
+import { useTabla } from '../hooks/useTabla';
 import { useUsuarios } from '../hooks/useUsuario';
 import { ROLES } from '../types/usuario.types';
 import type { Usuario } from '../types/usuario.types';
-import Badge from './ui/Badge';
+import RolesUsuario from './RolesUsuario';
+import Buscador from './ui/Buscador';
 import Button from './ui/Button';
 import Card from './ui/Card';
+import EmptyState from './ui/EmptyState';
+import Paginacion from './ui/Paginacion';
 import Skeleton from './ui/Skeleton';
 
 interface UsuariosTablaProps {
     onEdit: (usuario: Usuario) => void;
 }
 
-const RolesUsuario = ({ usuario }: { usuario: Usuario }) => {
-    const roles = ROLES.filter((rol) => usuario.roles?.some((asignado) => asignado.nombre === rol.value));
-
-    if (roles.length === 0) return <Badge variant="warning">Sin rol</Badge>;
-
-    return (
-        <div className="flex flex-wrap gap-1">
-            {roles.map((rol) => (
-                <Badge key={rol.value} variant={rol.value === 'admin' ? 'info' : 'neutral'}>
-                    {rol.label}
-                </Badge>
-            ))}
-        </div>
-    );
-};
+const textoBusqueda = ({ name, email, roles }: Usuario) =>
+    [
+        name,
+        email,
+        ...ROLES.filter((rol) => roles?.some((asignado) => asignado.nombre === rol.value)).map((rol) => rol.label),
+    ].join(' ');
 
 const UsuariosTabla = ({ onEdit }: UsuariosTablaProps) => {
     const { data: usuarios, isLoading, isError, refetch } = useUsuarios();
+    const tabla = useTabla(usuarios, textoBusqueda);
 
     return (
         <Card padded={false} className="overflow-hidden">
+            <Buscador
+                id="buscar_usuarios"
+                value={tabla.busqueda}
+                onChange={tabla.setBusqueda}
+                placeholder="Buscar por nombre, correo o rol"
+            />
+
             {isLoading && (
                 <div className="p-4 space-y-3">
                     {Array.from({ length: 4 }).map((_, i) => (
@@ -51,7 +54,7 @@ const UsuariosTabla = ({ onEdit }: UsuariosTablaProps) => {
 
             {usuarios && (
                 <ul className="divide-y divide-gray-100">
-                    {usuarios.map((usuario) => (
+                    {tabla.visibles.map((usuario) => (
                         <li
                             key={usuario.id}
                             className="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 transition-colors"
@@ -78,6 +81,19 @@ const UsuariosTabla = ({ onEdit }: UsuariosTablaProps) => {
                     ))}
                 </ul>
             )}
+
+            {usuarios && tabla.total === 0 && (
+                <EmptyState title="Sin resultados" description="Prueba con otras palabras." />
+            )}
+
+            <Paginacion
+                desde={tabla.desde}
+                mostrados={tabla.visibles.length}
+                total={tabla.total}
+                pagina={tabla.pagina}
+                totalPaginas={tabla.totalPaginas}
+                onCambiar={tabla.setPagina}
+            />
         </Card>
     );
 };

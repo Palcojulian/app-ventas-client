@@ -84,7 +84,7 @@ const VincularTelegram = ({ idUsuario }: VincularTelegramProps) => {
                 Telegram
             </h3>
             <p className="text-sm text-gray-500 mt-1 mb-5">
-                Vincula tu cuenta para consultar stock y registrar ventas desde el bot.
+                Vincula tu cuenta para consultar la cantidad disponible y registrar ventas desde el bot.
             </p>
 
             {isLoading && <Skeleton className="h-16 w-full" />}

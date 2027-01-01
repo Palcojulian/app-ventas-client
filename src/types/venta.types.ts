@@ -44,6 +44,15 @@ export interface Venta {
     detalles?: DetalleVenta[];
 }
 
+/** Producto vendido, tal como lo devuelve `GET /ventas/{id}`. */
+export interface VentaItem {
+    id: number;
+    id_producto: number;
+    cantidad: number;
+    precio_unitario: number;
+    producto: string;
+}
+
 export interface VentaResponse {
     id: number;
     numero_factura: string;

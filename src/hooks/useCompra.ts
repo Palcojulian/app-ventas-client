@@ -16,6 +16,7 @@ export const useCreateCompra = (onSuccess?: () => void) => {
         mutationFn: (payload: CompraPayload) => compraService.create(payload),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['compras'] });
+            queryClient.invalidateQueries({ queryKey: ['productos'] });
             onSuccess?.();
         },
     });

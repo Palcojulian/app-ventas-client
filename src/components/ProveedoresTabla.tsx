@@ -1,10 +1,16 @@
 import { Pencil } from 'lucide-react';
 import { useProveedores } from '../hooks/useProveedor';
+import { useTabla } from '../hooks/useTabla';
 import Badge from './ui/Badge';
 import { estadoToVariant } from './ui/badge-helpers';
+import Buscador from './ui/Buscador';
 import EmptyState from './ui/EmptyState';
+import Paginacion from './ui/Paginacion';
 import Button from './ui/Button';
 import type { Proveedor } from '../types/proveedor.types';
+
+const textoBusqueda = ({ id, nombre, contacto, telefono, email, estado }: Proveedor) =>
+    [id, nombre, contacto, telefono, email, estado].join(' ');
 
 interface ProveedoresTablaProps {
     onEdit: (proveedor: Proveedor) => void;
@@ -12,9 +18,17 @@ interface ProveedoresTablaProps {
 
 const ProveedoresTabla = ({ onEdit }: ProveedoresTablaProps) => {
     const { data: proveedores, isLoading } = useProveedores();
+    const tabla = useTabla(proveedores, textoBusqueda);
 
     return (
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 w-full overflow-hidden">
+            <Buscador
+                id="buscar_proveedores"
+                value={tabla.busqueda}
+                onChange={tabla.setBusqueda}
+                placeholder="Buscar por nombre, contacto, teléfono o correo"
+            />
+
             <div className="hidden sm:block overflow-x-auto scrollbar-thin">
                 <table className="w-full min-w-[700px]">
                     <thead className="bg-gray-50">
@@ -39,8 +53,8 @@ const ProveedoresTabla = ({ onEdit }: ProveedoresTablaProps) => {
                                       ))}
                                   </tr>
                               ))
-                            : proveedores && proveedores.length > 0
-                              ? proveedores.map((proveedor) => (
+                            : tabla.visibles.length > 0
+                              ? tabla.visibles.map((proveedor) => (
                                     <tr key={proveedor.id} className="hover:bg-gray-50 transition-colors">
                                         <td className="px-4 py-3 text-sm text-gray-500">{proveedor.id}</td>
                                         <td className="px-4 py-3 text-sm font-medium text-gray-900">
@@ -76,8 +90,12 @@ const ProveedoresTabla = ({ onEdit }: ProveedoresTablaProps) => {
                                     <tr>
                                         <td colSpan={7} className="px-4 py-10">
                                             <EmptyState
-                                                title="Sin proveedores"
-                                                description="Aún no hay proveedores registrados."
+                                                title={tabla.buscando ? 'Sin resultados' : 'Sin proveedores'}
+                                                description={
+                                                    tabla.buscando
+                                                        ? 'Prueba con otras palabras.'
+                                                        : 'Aún no hay proveedores registrados.'
+                                                }
                                             />
                                         </td>
                                     </tr>
@@ -94,8 +112,8 @@ const ProveedoresTabla = ({ onEdit }: ProveedoresTablaProps) => {
                             <div className="h-3 bg-gray-200 rounded animate-pulse w-1/2" />
                         </div>
                     ))
-                ) : proveedores && proveedores.length > 0 ? (
-                    proveedores.map((proveedor) => (
+                ) : tabla.visibles.length > 0 ? (
+                    tabla.visibles.map((proveedor) => (
                         <div key={proveedor.id} className="p-4">
                             <div className="flex items-start justify-between gap-3">
                                 <div className="min-w-0 flex-1">
@@ -125,11 +143,24 @@ const ProveedoresTabla = ({ onEdit }: ProveedoresTablaProps) => {
                     ))
                 ) : (
                     <EmptyState
-                        title="Sin proveedores"
-                        description="Aún no hay proveedores registrados."
+                        title={tabla.buscando ? 'Sin resultados' : 'Sin proveedores'}
+                        description={
+                            tabla.buscando
+                                ? 'Prueba con otras palabras.'
+                                : 'Aún no hay proveedores registrados.'
+                        }
                     />
                 )}
             </div>
+
+            <Paginacion
+                desde={tabla.desde}
+                mostrados={tabla.visibles.length}
+                total={tabla.total}
+                pagina={tabla.pagina}
+                totalPaginas={tabla.totalPaginas}
+                onCambiar={tabla.setPagina}
+            />
         </div>
     );
 };

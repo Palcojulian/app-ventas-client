@@ -1,10 +1,16 @@
 import { Pencil } from 'lucide-react';
 import { useCategorias } from '../hooks/useCategoria';
+import { useTabla } from '../hooks/useTabla';
 import Badge from './ui/Badge';
 import { estadoToVariant } from './ui/badge-helpers';
+import Buscador from './ui/Buscador';
 import EmptyState from './ui/EmptyState';
+import Paginacion from './ui/Paginacion';
 import Button from './ui/Button';
 import type { Categoria } from '../types/categoria.types';
+
+const textoBusqueda = ({ id, nombre, prefijo, descripcion, estado }: Categoria) =>
+    [id, nombre, prefijo, descripcion, estado].join(' ');
 
 interface CategoriasTablaProps {
     onEdit: (categoria: Categoria) => void;
@@ -12,9 +18,17 @@ interface CategoriasTablaProps {
 
 const CategoriasTabla = ({ onEdit }: CategoriasTablaProps) => {
     const { data: categorias, isLoading } = useCategorias();
+    const tabla = useTabla(categorias, textoBusqueda);
 
     return (
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 w-full overflow-hidden">
+            <Buscador
+                id="buscar_categorias"
+                value={tabla.busqueda}
+                onChange={tabla.setBusqueda}
+                placeholder="Buscar por nombre, prefijo o descripción"
+            />
+
             <div className="hidden sm:block overflow-x-auto scrollbar-thin">
                 <table className="w-full min-w-[640px]">
                     <thead className="bg-gray-50">
@@ -39,8 +53,8 @@ const CategoriasTabla = ({ onEdit }: CategoriasTablaProps) => {
                                       ))}
                                   </tr>
                               ))
-                            : categorias && categorias.length > 0
-                              ? categorias.map((categoria) => (
+                            : tabla.visibles.length > 0
+                              ? tabla.visibles.map((categoria) => (
                                     <tr key={categoria.id} className="hover:bg-gray-50 transition-colors">
                                         <td className="px-4 py-3 text-sm text-gray-500">{categoria.id}</td>
                                         <td className="px-4 py-3 text-sm font-medium text-gray-900">
@@ -76,8 +90,12 @@ const CategoriasTabla = ({ onEdit }: CategoriasTablaProps) => {
                                     <tr>
                                         <td colSpan={7} className="px-4 py-10">
                                             <EmptyState
-                                                title="Sin categorías"
-                                                description="Aún no hay categorías registradas. Crea la primera desde el formulario."
+                                                title={tabla.buscando ? 'Sin resultados' : 'Sin categorías'}
+                                                description={
+                                                    tabla.buscando
+                                                        ? 'Prueba con otras palabras.'
+                                                        : 'Aún no hay categorías registradas. Crea la primera desde el formulario.'
+                                                }
                                             />
                                         </td>
                                     </tr>
@@ -94,8 +112,8 @@ const CategoriasTabla = ({ onEdit }: CategoriasTablaProps) => {
                             <div className="h-3 bg-gray-200 rounded animate-pulse w-1/2" />
                         </div>
                     ))
-                ) : categorias && categorias.length > 0 ? (
-                    categorias.map((categoria) => (
+                ) : tabla.visibles.length > 0 ? (
+                    tabla.visibles.map((categoria) => (
                         <div key={categoria.id} className="p-4">
                             <div className="flex items-start justify-between gap-3">
                                 <div className="min-w-0 flex-1">
@@ -129,11 +147,24 @@ const CategoriasTabla = ({ onEdit }: CategoriasTablaProps) => {
                     ))
                 ) : (
                     <EmptyState
-                        title="Sin categorías"
-                        description="Aún no hay categorías registradas."
+                        title={tabla.buscando ? 'Sin resultados' : 'Sin categorías'}
+                        description={
+                            tabla.buscando
+                                ? 'Prueba con otras palabras.'
+                                : 'Aún no hay categorías registradas.'
+                        }
                     />
                 )}
             </div>
+
+            <Paginacion
+                desde={tabla.desde}
+                mostrados={tabla.visibles.length}
+                total={tabla.total}
+                pagina={tabla.pagina}
+                totalPaginas={tabla.totalPaginas}
+                onCambiar={tabla.setPagina}
+            />
         </div>
     );
 };

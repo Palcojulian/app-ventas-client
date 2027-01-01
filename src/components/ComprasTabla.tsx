@@ -1,13 +1,29 @@
 import { useCompras } from '../hooks/useCompra';
+import type { Compra } from '../types/compra.types';
+import { useTabla } from '../hooks/useTabla';
+import { dinero } from '../utils/formato';
 import Badge from './ui/Badge';
 import { estadoToVariant } from './ui/badge-helpers';
+import Buscador from './ui/Buscador';
 import EmptyState from './ui/EmptyState';
+import Paginacion from './ui/Paginacion';
+
+const textoBusqueda = ({ id, proveedor, contacto, telefono, estado, created_at }: Compra) =>
+    [id, proveedor, contacto, telefono, estado, new Date(created_at).toLocaleDateString()].join(' ');
 
 const ComprasTabla = () => {
     const { data: compras, isLoading } = useCompras();
+    const tabla = useTabla(compras, textoBusqueda);
 
     return (
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 w-full overflow-hidden">
+            <Buscador
+                id="buscar_compras"
+                value={tabla.busqueda}
+                onChange={tabla.setBusqueda}
+                placeholder="Buscar por proveedor, estado o fecha"
+            />
+
             <div className="hidden sm:block overflow-x-auto scrollbar-thin">
                 <table className="w-full min-w-[700px]">
                     <thead className="bg-gray-50">
@@ -32,8 +48,8 @@ const ComprasTabla = () => {
                                       ))}
                                   </tr>
                               ))
-                            : compras && compras.length > 0
-                              ? compras.map((compra) => (
+                            : tabla.visibles.length > 0
+                              ? tabla.visibles.map((compra) => (
                                     <tr key={compra.id} className="hover:bg-gray-50 transition-colors">
                                         <td className="px-4 py-3 text-sm text-gray-500">{compra.id}</td>
                                         <td className="px-4 py-3 text-sm font-medium text-gray-900 truncate max-w-[200px]">
@@ -46,7 +62,7 @@ const ComprasTabla = () => {
                                             {compra.telefono ?? '-'}
                                         </td>
                                         <td className="px-4 py-3 text-sm font-semibold text-gray-900">
-                                            ${Number(compra.total).toFixed(2)}
+                                            {dinero(compra.total)}
                                         </td>
                                         <td className="px-4 py-3">
                                             <Badge variant={estadoToVariant(compra.estado)}>
@@ -62,8 +78,12 @@ const ComprasTabla = () => {
                                     <tr>
                                         <td colSpan={7} className="px-4 py-10">
                                             <EmptyState
-                                                title="Sin compras registradas"
-                                                description="Cuando registres una compra aparecerá aquí."
+                                                title={tabla.buscando ? 'Sin resultados' : 'Sin compras registradas'}
+                                                description={
+                                                    tabla.buscando
+                                                        ? 'Prueba con otras palabras.'
+                                                        : 'Cuando registres una compra aparecerá aquí.'
+                                                }
                                             />
                                         </td>
                                     </tr>
@@ -80,8 +100,8 @@ const ComprasTabla = () => {
                             <div className="h-3 bg-gray-200 rounded animate-pulse w-1/2" />
                         </div>
                     ))
-                ) : compras && compras.length > 0 ? (
-                    compras.map((compra) => (
+                ) : tabla.visibles.length > 0 ? (
+                    tabla.visibles.map((compra) => (
                         <div key={compra.id} className="p-4">
                             <div className="flex items-start justify-between gap-3">
                                 <div className="min-w-0 flex-1">
@@ -102,7 +122,7 @@ const ComprasTabla = () => {
                                             {new Date(compra.created_at).toLocaleDateString()}
                                         </span>
                                         <span className="text-base font-bold text-indigo-700">
-                                            ${Number(compra.total).toFixed(2)}
+                                            {dinero(compra.total)}
                                         </span>
                                     </div>
                                 </div>
@@ -111,11 +131,24 @@ const ComprasTabla = () => {
                     ))
                 ) : (
                     <EmptyState
-                        title="Sin compras registradas"
-                        description="Cuando registres una compra aparecerá aquí."
+                        title={tabla.buscando ? 'Sin resultados' : 'Sin compras registradas'}
+                        description={
+                            tabla.buscando
+                                ? 'Prueba con otras palabras.'
+                                : 'Cuando registres una compra aparecerá aquí.'
+                        }
                     />
                 )}
             </div>
+
+            <Paginacion
+                desde={tabla.desde}
+                mostrados={tabla.visibles.length}
+                total={tabla.total}
+                pagina={tabla.pagina}
+                totalPaginas={tabla.totalPaginas}
+                onCambiar={tabla.setPagina}
+            />
         </div>
     );
 };

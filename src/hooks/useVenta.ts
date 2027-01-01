@@ -9,6 +9,13 @@ export const useVentas = () => {
     });
 };
 
+export const useVentaItems = (id: number) => {
+    return useQuery({
+        queryKey: ['ventas', id, 'items'],
+        queryFn: () => ventaService.getItems(id),
+    });
+};
+
 export const useCreateVenta = (onSuccess?: () => void) => {
     const queryClient = useQueryClient();
 

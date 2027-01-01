@@ -56,16 +56,9 @@ npm install -D typescript@~5.6.2
 
 ## 🟠 Importantes (afectan UX o correctness)
 
-### 5. `useCreateCompra` no invalida `['productos']`
+### 5. ~~`useCreateCompra` no invalida `['productos']`~~ (resuelto)
 
-**Síntoma:** tras crear una compra, el stock del producto no se refleja en `ProductoForm` o en `ProductosTabla` hasta recargar la página.
-
-**Causa:** el `onSuccess` de `useCreateCompra` solo invalida `['compras']`. `useCreateVenta` sí invalida `['productos']` (porque una venta también afecta el stock).
-
-**Solución:** añadir al `onSuccess` de `useCreateCompra`:
-```ts
-queryClient.invalidateQueries({ queryKey: ['productos'] });
-```
+La compra ya actualiza la cantidad disponible de los productos.
 
 ### 6. `destroyAllData()` en logout
 
@@ -325,11 +318,9 @@ git commit -m "Add AGENTS.md with dev conventions"
 
 **Solución:** considerar confirmación si la app maneja datos sensibles. (No urgente.)
 
-### 38. Sin paginación
+### 38. ~~Sin paginación~~ (resuelto)
 
-**Síntoma:** si la lista de productos crece a cientos, la tabla se vuelve lenta.
-
-**Solución:** añadir paginación con `useInfiniteQuery` o paginación clásica con `useQuery({ page })`.
+Las tablas muestran 10 filas por página y tienen buscador. La API sigue enviando la lista completa; si crece mucho, habrá que paginar en el backend.
 
 ### 39. Sin ordenamiento
 

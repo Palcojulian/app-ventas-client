@@ -10,6 +10,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useUsuarioActual } from '../hooks/useUsuarioActual';
+import { ROLES } from '../types/usuario.types';
+import RolesUsuario from '../components/RolesUsuario';
 
 interface HeaderProps {
     onToggleSidebar: () => void;
@@ -33,6 +35,9 @@ const getTitleForPath = (path: string) => {
 const Header = ({ onToggleSidebar }: HeaderProps) => {
     const { logout, isLoggingOut } = useAuth();
     const { user } = useUsuarioActual();
+    const roles = ROLES.filter((rol) => user?.roles?.some((asignado) => asignado.nombre === rol.value))
+        .map((rol) => rol.label)
+        .join(', ');
     const location = useLocation();
     const navigate = useNavigate();
     const title = getTitleForPath(location.pathname);
@@ -85,12 +90,12 @@ const Header = ({ onToggleSidebar }: HeaderProps) => {
             </div>
 
             <div className="flex items-center gap-1 sm:gap-2 md:gap-3 flex-shrink-0">
-                <div className="hidden sm:flex flex-col items-end leading-tight min-w-0">
-                    <p className="text-sm font-medium text-gray-900 truncate max-w-[120px] md:max-w-[160px]">
+                <div className="flex flex-col items-end leading-tight min-w-0">
+                    <p className="text-xs sm:text-sm font-medium text-gray-900 truncate max-w-[110px] sm:max-w-[160px] md:max-w-[220px]">
                         {user?.name ?? 'Usuario'}
                     </p>
-                    <p className="text-xs text-gray-500 truncate max-w-[120px] md:max-w-[160px]">
-                        {user?.email ?? ''}
+                    <p className="text-xs text-gray-500 truncate max-w-[110px] sm:max-w-[160px] md:max-w-[220px]">
+                        {roles || 'Sin rol'}
                     </p>
                 </div>
 
@@ -124,6 +129,11 @@ const Header = ({ onToggleSidebar }: HeaderProps) => {
                                 <p className="text-xs text-gray-500 truncate">
                                     {user?.email ?? ''}
                                 </p>
+                                {user && (
+                                    <div className="mt-2">
+                                        <RolesUsuario usuario={user} />
+                                    </div>
+                                )}
                             </div>
                             <button
                                 type="button"

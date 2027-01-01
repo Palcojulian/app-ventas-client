@@ -59,6 +59,25 @@ export const CategoriasTabla = ({ onEdit }: Props) => {
 };
 ```
 
+## Buscador y paginación
+
+Todas las tablas usan `useTabla` con los componentes `Buscador` y `Paginacion` de `components/ui/`:
+
+```tsx
+const textoBusqueda = ({ id, nombre }: Categoria) => [id, nombre].join(' ');
+
+const { data: categorias, isLoading } = useCategorias();
+const tabla = useTabla(categorias, textoBusqueda);
+// tabla.visibles son las filas de la página actual
+```
+
+- `textoBusqueda` se declara fuera del componente e indica en qué campos se busca.
+- La búsqueda ignora tildes y mayúsculas, y exige todas las palabras escritas.
+- Se muestran 10 filas por página. Al buscar se vuelve a la primera.
+- Todo ocurre en el navegador: la API sigue devolviendo la lista completa.
+
+Los datos que no caben en la tabla van en un modal de detalle: `ProductoDetalleModal` y `VentaDetalleModal`. Los precios se muestran con `dinero()` de `utils/formato.ts` (`$1.500,00`).
+
 ## Reglas
 
 ### 1. Una sola prop: `onEdit`
@@ -210,9 +229,7 @@ Esto eliminaría ~70% del código de cada tabla.
 
 ## Lo que **no** se hace
 
-- ❌ Paginación (`useInfiniteQuery`).
 - ❌ Ordenamiento por columnas.
-- ❌ Filtros / búsqueda.
 - ❌ Selección múltiple (checkbox por fila).
 - ❌ Acciones en lote.
 - ❌ Skeletons.
@@ -234,5 +251,5 @@ Esto eliminaría ~70% del código de cada tabla.
 2. **Manejar `isError` con un `<tr><td>Error al cargar. <button>Reintentar</button></td></tr>`**.
 3. **Empty state explícito**: si `data.length === 0 && !isLoading`, mostrar mensaje.
 4. **Skeletons** en lugar de "Cargando..." plano.
-5. **Paginación y ordenamiento** si la lista crece (hoy no hay productos > 50, pero es un buen momento para planificar).
+5. **Ordenamiento por columnas y paginación en la API** si las listas crecen mucho.
 6. **Eliminar `key={index}` en líneas de detalle** de `CompraForm`/`VentaForm` — usar `key={producto.id}-${idx}` o un `crypto.randomUUID()`.

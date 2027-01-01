@@ -18,6 +18,7 @@ import { useCategorias } from '../hooks/useCategoria';
 import type { Categoria } from '../types/categoria.types';
 import { useVentas } from '../hooks/useVenta';
 import type { Venta } from '../types/venta.types';
+import { dinero } from '../utils/formato';
 import Card from '../components/ui/Card';
 import Badge from '../components/ui/Badge';
 import { estadoToVariant } from '../components/ui/badge-helpers';
@@ -62,12 +63,6 @@ const KpiCard = ({ title, value, subtitle, icon: Icon, accentClass, loading }: K
         </Card>
     );
 };
-
-const fmt = (n: number) =>
-    `$${n.toLocaleString('es-MX', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-    })}`;
 
 const Home = () => {
     const { data: productos, isLoading: loadingProductos } = useProductos();
@@ -151,14 +146,14 @@ const Home = () => {
                 />
                 <KpiCard
                     title="Ventas hoy"
-                    value={fmt(totalVentasHoy)}
+                    value={dinero(totalVentasHoy)}
                     subtitle={`${ventasHoy.length} ventas registradas`}
                     icon={DollarSign}
                     accentClass="bg-emerald-500"
                     loading={loadingVentas}
                 />
                 <KpiCard
-                    title="Stock bajo"
+                    title="Por agotarse"
                     value={productosStockBajo.length}
                     subtitle={
                         productosStockBajo.length > 0
@@ -225,8 +220,8 @@ const Home = () => {
                                         <Badge variant={estadoToVariant(v.estado)}>
                                             {v.estado}
                                         </Badge>
-                                        <span className="text-sm font-semibold text-gray-900 w-24 text-right">
-                                            ${Number(v.total).toFixed(2)}
+                                        <span className="text-sm font-semibold text-gray-900 text-right whitespace-nowrap">
+                                            {dinero(v.total)}
                                         </span>
                                     </div>
                                 </li>
@@ -270,7 +265,7 @@ const Home = () => {
                                     Registrar compra
                                 </p>
                                 <p className="text-xs text-gray-500">
-                                    Agregar stock al inventario
+                                    Agregar productos al inventario
                                 </p>
                             </div>
                             <ArrowRight size={16} className="text-gray-400" />
@@ -321,7 +316,7 @@ const Home = () => {
                         <div>
                             <h3 className="text-base font-semibold text-gray-900 flex items-center gap-2">
                                 <AlertTriangle size={18} className="text-amber-500" />
-                                Productos con stock bajo
+                                Productos con poca cantidad disponible
                             </h3>
                             <p className="text-sm text-gray-500">
                                 Considera reponer pronto estos productos.
@@ -352,7 +347,7 @@ const Home = () => {
                                     </p>
                                 </div>
                                 <span className="text-xs text-gray-500">
-                                    Stock: {p.stock_actual} (mín. {p.stock_minimo})
+                                    Cantidad disponible: {p.stock_actual} (mín. {p.stock_minimo})
                                 </span>
                                 <Badge variant="warning">Reponer</Badge>
                             </li>

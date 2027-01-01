@@ -68,12 +68,14 @@ Abrir `http://localhost:5173`.
 
 - [ ] La tabla carga con compras existentes.
 - [ ] **Crear:** registrar una compra con al menos un detalle → aparece en la tabla.
-- [ ] **Validar stock:** tras una compra, ir a Productos y verificar que el stock del producto comprado se actualizó. (Si no se actualiza, ver bug en [`operations/troubleshooting.md`](./troubleshooting.md) punto 5.)
+- [ ] **Validar stock:** tras una compra, ir a Productos y verificar que el stock del producto comprado se actualizó.
 
 ### 3.6. Ventas
 
 - [ ] La tabla carga con ventas existentes.
 - [ ] **Crear:** registrar una venta con al menos un detalle → aparece en la tabla.
+- [ ] **Cambio:** con pago en efectivo, escribir con cuánto paga el cliente → muestra el cambio, o lo que falta y bloquea el registro.
+- [ ] **Ver:** el botón **Ver** de una venta muestra sus productos.
 - [ ] **Completar y anular:** completar una venta pendiente descuenta stock; anular una completada lo repone; sin stock suficiente se muestra el error.
 - [ ] **Validar stock:** tras una venta, ir a Productos y verificar que el stock del producto vendido **disminuyó** (debería invalidar `['productos']` en `useCreateVenta`).
 
